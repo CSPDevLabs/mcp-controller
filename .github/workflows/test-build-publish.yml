@@ -35,6 +35,15 @@ jobs:
       - name: Install dependencies
         run: uv sync
 
+      - name: Lint with flake8
+        run: uv run flake8 src tests
+
+      - name: Check formatting with black
+        run: uv run black --check src
+
+      - name: Type-check with pyright
+        run: uv run pyright src
+
       - name: Run tests w/o coverage
         run: uv run pytest -v --no-cov
 
