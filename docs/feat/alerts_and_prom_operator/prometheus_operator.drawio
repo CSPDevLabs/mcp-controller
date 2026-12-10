@@ -1,0 +1,1051 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="drawio" version="26.0.0">
+  <diagram id="page-modules" name="1 Module dependencies">
+    <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="mod-group_0" value="Core clients (core/)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#82b366;fontColor=#82b366;verticalAlign=top;fontStyle=2;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="36" y="216" width="528" height="238" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-group_1" value="External systems" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#9673a6;fontColor=#9673a6;verticalAlign=top;fontStyle=2;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="6" y="476" width="498" height="108" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-group_2" value="MCP handlers (bng/)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#6c8ebf;fontColor=#6c8ebf;verticalAlign=top;fontStyle=2;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="576" y="96" width="588" height="218" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-group_3" value="Models (core/)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#d79b00;fontColor=#d79b00;verticalAlign=top;fontStyle=2;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="576" y="336" width="298" height="368" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-server" value="&lt;b&gt;server.py&lt;/b&gt;&lt;br&gt;create_server()" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="520" y="0" width="170" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-resources" value="&lt;b&gt;bng/resources.py&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="mod-group_2">
+          <mxGeometry x="24" y="24" width="150" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-tools" value="&lt;b&gt;bng/tools.py&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="mod-group_2">
+          <mxGeometry x="414" y="24" width="150" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-prompts" value="&lt;b&gt;bng/prompts.py&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="mod-group_2">
+          <mxGeometry x="214" y="24" width="150" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-common" value="&lt;b&gt;bng/common.py&lt;/b&gt;&lt;br&gt;require_supported_operator_version()" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="mod-group_2">
+          <mxGeometry x="174" y="144" width="240" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-prom-op-client" value="&lt;b&gt;PrometheusOperatorClient&lt;/b&gt;&lt;br&gt;core/prometheus_operator_client.py" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="mod-group_0">
+          <mxGeometry x="264" y="24" width="240" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-k8s-client" value="&lt;b&gt;KubernetesClient&lt;/b&gt;&lt;br&gt;core/kubernetes_client.py&lt;br&gt;(generic, Flux helpers)" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="mod-group_0">
+          <mxGeometry x="34" y="144" width="200" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-prom-client" value="&lt;b&gt;PrometheusClient&lt;/b&gt;&lt;br&gt;core/prometheus_client.py" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="mod-group_0">
+          <mxGeometry x="24" y="24" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-prom-op-types" value="&lt;b&gt;prometheus_operator_types.py&lt;/b&gt;&lt;br&gt;PrometheusRule*, Prometheus*,&lt;br&gt;LabelSelector; base extra=&amp;quot;allow&amp;quot;" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="mod-group_3">
+          <mxGeometry x="34" y="24" width="240" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-k8s-types" value="&lt;b&gt;k8s_types.py&lt;/b&gt; (generated)&lt;br&gt;nok.dev models, ObjectMeta" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="mod-group_3">
+          <mxGeometry x="24" y="164" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-k8s-base" value="&lt;b&gt;_k8s_base._K8sModel&lt;/b&gt;&lt;br&gt;extra=&amp;quot;ignore&amp;quot;, camelCase aliases" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="mod-group_3">
+          <mxGeometry x="44" y="284" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-kube-api" value="&lt;b&gt;Kubernetes API server&lt;/b&gt;&lt;br&gt;CRDs prometheusrules, prometheuses" style="rounded=1;dashed=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" vertex="1" parent="mod-group_1">
+          <mxGeometry x="24" y="24" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-prom-api" value="&lt;b&gt;Prometheus HTTP API&lt;/b&gt;" style="rounded=1;dashed=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" vertex="1" parent="mod-group_1">
+          <mxGeometry x="294" y="24" width="180" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-edge-server-to-resources" value="register" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mod-server" target="mod-resources">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="640" y="60" />
+              <mxPoint x="640" y="110" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-server-to-tools" value="register" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mod-server" target="mod-tools">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="820" y="20" />
+              <mxPoint x="1060" y="20" />
+              <mxPoint x="1060" y="20" />
+              <mxPoint x="1060" y="20" />
+              <mxPoint x="1060" y="110" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-server-to-prompts" value="register" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mod-server" target="mod-prompts">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="770" y="40" />
+              <mxPoint x="870" y="40" />
+              <mxPoint x="870" y="40" />
+              <mxPoint x="870" y="40" />
+              <mxPoint x="870" y="110" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-server-to-prom-op-client" value="creates" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mod-server" target="mod-prom-op-client">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="520" y="60" />
+              <mxPoint x="520" y="230" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-server-to-k8s-client" value="creates" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mod-server" target="mod-k8s-client">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="420" y="40" />
+              <mxPoint x="260" y="40" />
+              <mxPoint x="260" y="40" />
+              <mxPoint x="260" y="40" />
+              <mxPoint x="260" y="350" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-server-to-prom-client" value="creates" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mod-server" target="mod-prom-client">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="380" y="20" />
+              <mxPoint x="130" y="20" />
+              <mxPoint x="130" y="20" />
+              <mxPoint x="130" y="20" />
+              <mxPoint x="130" y="230" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-resources-to-prom-op-client" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mod-resources" target="mod-prom-op-client">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="610" y="210" />
+              <mxPoint x="610" y="260" />
+              <mxPoint x="610" y="260" />
+              <mxPoint x="610" y="260" />
+              <mxPoint x="560" y="260" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-resources-to-prom-client" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mod-resources" target="mod-prom-client">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="460" y="150" />
+              <mxPoint x="190" y="150" />
+              <mxPoint x="190" y="150" />
+              <mxPoint x="190" y="150" />
+              <mxPoint x="190" y="230" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-tools-to-common" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mod-tools" target="mod-common">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="970" y="150" />
+              <mxPoint x="960" y="150" />
+              <mxPoint x="960" y="150" />
+              <mxPoint x="960" y="150" />
+              <mxPoint x="960" y="230" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-prompts-to-common" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mod-prompts" target="mod-common">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="910" y="180" />
+              <mxPoint x="910" y="230" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-resources-to-common" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mod-resources" target="mod-common">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="760" y="150" />
+              <mxPoint x="770" y="150" />
+              <mxPoint x="770" y="150" />
+              <mxPoint x="770" y="150" />
+              <mxPoint x="770" y="230" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-tools-to-prom-op-client" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mod-tools" target="mod-prom-op-client">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1040" y="190" />
+              <mxPoint x="1040" y="210" />
+              <mxPoint x="1040" y="210" />
+              <mxPoint x="1040" y="210" />
+              <mxPoint x="540" y="210" />
+              <mxPoint x="540" y="210" />
+              <mxPoint x="540" y="210" />
+              <mxPoint x="540" y="230" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-prompts-to-prom-op-client" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mod-prompts" target="mod-prom-op-client">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="830" y="180" />
+              <mxPoint x="830" y="190" />
+              <mxPoint x="830" y="190" />
+              <mxPoint x="830" y="190" />
+              <mxPoint x="530" y="190" />
+              <mxPoint x="530" y="190" />
+              <mxPoint x="530" y="190" />
+              <mxPoint x="530" y="230" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-common-to-prom-op-client" value="version check" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mod-common" target="mod-prom-op-client">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="750" y="280" />
+              <mxPoint x="560" y="280" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-prom-op-client-to-k8s-client" value="custom objects, CRD read" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mod-prom-op-client" target="mod-k8s-client">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="280" y="280" />
+              <mxPoint x="270" y="280" />
+              <mxPoint x="270" y="280" />
+              <mxPoint x="270" y="280" />
+              <mxPoint x="270" y="350" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-k8s-client-to-kube-api" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mod-k8s-client" target="mod-kube-api">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="170" y="440" />
+              <mxPoint x="170" y="490" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-prom-client-to-prom-api" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mod-prom-client" target="mod-prom-api">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="280" y="260" />
+              <mxPoint x="290" y="260" />
+              <mxPoint x="290" y="260" />
+              <mxPoint x="290" y="260" />
+              <mxPoint x="290" y="530" />
+              <mxPoint x="290" y="530" />
+              <mxPoint x="290" y="530" />
+              <mxPoint x="290" y="530" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-prom-op-client-to-prom-op-types" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;dashed=1;strokeColor=#666666;fontColor=#666666;endArrow=open;" edge="1" parent="1" source="mod-prom-op-client" target="mod-prom-op-types">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="510" y="340" />
+              <mxPoint x="510" y="390" />
+              <mxPoint x="510" y="390" />
+              <mxPoint x="510" y="390" />
+              <mxPoint x="600" y="390" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-common-to-prom-op-types" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;dashed=1;strokeColor=#666666;fontColor=#666666;endArrow=open;" edge="1" parent="1" source="mod-common" target="mod-prom-op-types">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="800" y="300" />
+              <mxPoint x="800" y="350" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-tools-to-prom-op-types" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;dashed=1;strokeColor=#666666;fontColor=#666666;endArrow=open;" edge="1" parent="1" source="mod-tools" target="mod-prom-op-types">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1090" y="240" />
+              <mxPoint x="1090" y="400" />
+              <mxPoint x="1090" y="400" />
+              <mxPoint x="1090" y="400" />
+              <mxPoint x="860" y="400" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-prompts-to-prom-op-types" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;dashed=1;strokeColor=#666666;fontColor=#666666;endArrow=open;" edge="1" parent="1" source="mod-prompts" target="mod-prom-op-types">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="870" y="200" />
+              <mxPoint x="870" y="220" />
+              <mxPoint x="870" y="220" />
+              <mxPoint x="870" y="220" />
+              <mxPoint x="680" y="220" />
+              <mxPoint x="680" y="220" />
+              <mxPoint x="680" y="220" />
+              <mxPoint x="680" y="350" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-prom-op-types-to-k8s-base" value="extends" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;dashed=1;strokeColor=#666666;fontColor=#666666;endArrow=open;" edge="1" parent="1" source="mod-prom-op-types" target="mod-k8s-base">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="830" y="440" />
+              <mxPoint x="830" y="610" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-prom-op-types-to-k8s-types" value="ObjectMeta" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;dashed=1;strokeColor=#666666;fontColor=#666666;endArrow=open;" edge="1" parent="1" source="mod-prom-op-types" target="mod-k8s-types">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="720" y="440" />
+              <mxPoint x="720" y="490" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-k8s-types-to-k8s-base" value="extends" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;dashed=1;strokeColor=#666666;fontColor=#666666;endArrow=open;" edge="1" parent="1" source="mod-k8s-types" target="mod-k8s-base">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="720" y="560" />
+              <mxPoint x="720" y="610" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-edge-k8s-client-to-k8s-types" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;dashed=1;strokeColor=#666666;fontColor=#666666;endArrow=open;" edge="1" parent="1" source="mod-k8s-client" target="mod-k8s-types">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="400" y="410" />
+              <mxPoint x="600" y="410" />
+              <mxPoint x="600" y="410" />
+              <mxPoint x="600" y="410" />
+              <mxPoint x="600" y="490" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-legend" value="Legend" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#666666;verticalAlign=top;fontStyle=1;container=1;pointerEvents=0;" vertex="1" parent="1">
+          <mxGeometry x="1220" y="40" width="260" height="174" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-legend-0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="mod-legend">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="10" y="38" as="sourcePoint" />
+            <mxPoint x="50" y="38" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-legend-0-text" value="creates or calls" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="mod-legend">
+          <mxGeometry x="60" y="28" width="190" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-legend-1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;dashed=1;strokeColor=#666666;fontColor=#666666;endArrow=open;" edge="1" parent="mod-legend">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="10" y="62" as="sourcePoint" />
+            <mxPoint x="50" y="62" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mod-legend-1-text" value="imports a model" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="mod-legend">
+          <mxGeometry x="60" y="52" width="190" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-legend-2" value="" style="rounded=1;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="mod-legend">
+          <mxGeometry x="10" y="78" width="40" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-legend-2-text" value="MCP handler / entry point" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="mod-legend">
+          <mxGeometry x="60" y="76" width="190" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-legend-3" value="" style="rounded=1;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="mod-legend">
+          <mxGeometry x="10" y="102" width="40" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-legend-3-text" value="client class" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="mod-legend">
+          <mxGeometry x="60" y="100" width="190" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-legend-4" value="" style="rounded=1;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="mod-legend">
+          <mxGeometry x="10" y="126" width="40" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-legend-4-text" value="Pydantic models" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="mod-legend">
+          <mxGeometry x="60" y="124" width="190" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-legend-5" value="" style="rounded=1;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;dashed=1;" vertex="1" parent="mod-legend">
+          <mxGeometry x="10" y="150" width="40" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-legend-5-text" value="external system" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="mod-legend">
+          <mxGeometry x="60" y="148" width="190" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-note-other-calls" value="Only alert-rules calls are drawn. Other bng handlers (targets, namespaces, metric tools) also call KubernetesClient and PrometheusClient directly." style="shape=note;whiteSpace=wrap;html=1;size=14;align=left;spacingLeft=8;spacingRight=8;fontSize=11;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="1220" y="230" width="260" height="90" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page-mcp-surface" name="2 MCP surface">
+    <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="mcp-group_0" value="Core clients (core/)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#d79b00;fontColor=#d79b00;verticalAlign=top;fontStyle=2;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="676" y="432.0" width="578" height="318" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-group_1" value="External systems" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#9673a6;fontColor=#9673a6;verticalAlign=top;fontStyle=2;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="756" y="772.0" width="618" height="138" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-group_2" value="Version check" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#82b366;fontColor=#82b366;verticalAlign=top;fontStyle=2;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="1126" y="272.0" width="348" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-group_3" value="MCP surface (alert-rules feature)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#6c8ebf;fontColor=#6c8ebf;verticalAlign=top;fontStyle=2;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="6" y="112.0" width="2268" height="138" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-alerts-configured" value="&lt;b&gt;resource&lt;/b&gt; bng://alerts/configured&lt;br&gt;bng_alerts_configured (resources.py)&lt;br&gt;&lt;i&gt;not gated&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="mcp-group_3">
+          <mxGeometry x="834" y="34" width="250" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-alerts-configured-ns" value="&lt;b&gt;resource template&lt;/b&gt;&lt;br&gt;bng://alerts/configured/{namespace}&lt;br&gt;bng_alerts_configured_by_ns(namespace)&lt;br&gt;&lt;i&gt;not gated&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="mcp-group_3">
+          <mxGeometry x="284" y="34" width="250" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-metrics-available" value="&lt;b&gt;resource&lt;/b&gt; bng://metrics/available&lt;br&gt;bng_metrics_available&lt;br&gt;&lt;i&gt;not gated&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="mcp-group_3">
+          <mxGeometry x="564" y="34" width="230" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-add-alert-rule" value="&lt;b&gt;prompt&lt;/b&gt; bng-add-alert-rule&lt;br&gt;bng_add_alert_rule(objective) (prompts.py)&lt;br&gt;&lt;font color='#b85450'&gt;&lt;b&gt;version gated (0.89-0.94)&lt;/b&gt;&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;strokeWidth=2;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="mcp-group_3">
+          <mxGeometry x="1124" y="34" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-get-alert-rules" value="&lt;b&gt;prompt&lt;/b&gt; bng-get-alert-rules&lt;br&gt;bng_get_alert_rules(namespace=&amp;quot;&amp;quot;)&lt;br&gt;&lt;i&gt;not gated&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="mcp-group_3">
+          <mxGeometry x="1994" y="34" width="250" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-create-alert-rule" value="&lt;b&gt;tool&lt;/b&gt; create_prometheus_alert_rule&lt;br&gt;(manifest) (tools.py)&lt;br&gt;only when alerts_write_enabled&lt;br&gt;&lt;font color='#b85450'&gt;&lt;b&gt;version gated (0.89-0.94)&lt;/b&gt;&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;strokeWidth=2;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="mcp-group_3">
+          <mxGeometry x="1414" y="24" width="250" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-delete-alert-rule" value="&lt;b&gt;tool&lt;/b&gt; delete_prometheus_alert_rule&lt;br&gt;(name, namespace=&amp;quot;&amp;quot;) (tools.py)&lt;br&gt;only when alerts_write_enabled&lt;br&gt;&lt;font color='#b85450'&gt;&lt;b&gt;version gated (0.89-0.94)&lt;/b&gt;&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;strokeWidth=2;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="mcp-group_3">
+          <mxGeometry x="1704" y="24" width="250" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-targets-devices-ns" value="bng://targets/devices/{namespace}&lt;br&gt;(existing resource)" style="rounded=1;dashed=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" vertex="1" parent="mcp-group_3">
+          <mxGeometry x="24" y="44" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-version-gate" value="&lt;b&gt;require_supported_operator_version&lt;/b&gt;&lt;br&gt;(bng/common.py)&lt;br&gt;MIN_SUPPORTED_OPERATOR_VERSION (0, 89) to&lt;br&gt;MAX_SUPPORTED_OPERATOR_VERSION (0, 94)" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="mcp-group_2">
+          <mxGeometry x="24" y="24" width="300" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-prom-op-client" value="&lt;b&gt;PrometheusOperatorClient&lt;/b&gt;&lt;br&gt;list/get_prometheus_rules, list_prometheuses,&lt;br&gt;get_prometheus_rule_crd_schema,&lt;br&gt;get_prometheus_operator_version,&lt;br&gt;dry_run_create_prometheus_rule,&lt;br&gt;apply/delete_prometheus_rule" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="mcp-group_0">
+          <mxGeometry x="264" y="24" width="290" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-k8s-client" value="&lt;b&gt;KubernetesClient&lt;/b&gt;&lt;br&gt;list/get/create/delete_custom_object,&lt;br&gt;dry_run_create_custom_object,&lt;br&gt;read_custom_resource_definition" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="mcp-group_0">
+          <mxGeometry x="154" y="204" width="270" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-prom-client" value="&lt;b&gt;PrometheusClient&lt;/b&gt;&lt;br&gt;label_values(&amp;quot;__name__&amp;quot;)" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="mcp-group_0">
+          <mxGeometry x="24" y="44" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-kube-api" value="&lt;b&gt;Kubernetes API server&lt;/b&gt;&lt;br&gt;CRDs prometheusrules, prometheuses&lt;br&gt;(annotation operator.prometheus.io/version)&lt;br&gt;dry-run with fieldValidation=Strict" style="rounded=1;dashed=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" vertex="1" parent="mcp-group_1">
+          <mxGeometry x="24" y="24" width="300" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-prom-api" value="&lt;b&gt;Prometheus HTTP API&lt;/b&gt;&lt;br&gt;/api/v1/label/__name__/values" style="rounded=1;dashed=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" vertex="1" parent="mcp-group_1">
+          <mxGeometry x="364" y="44" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-edge-alerts-configured-to-prom-op-client" value="list_prometheus_rules()&lt;br&gt;_serialize_prometheus_rules" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mcp-alerts-configured" target="mcp-prom-op-client">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1010" y="216.0" />
+              <mxPoint x="1010" y="436.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-edge-alerts-configured-ns-to-prom-op-client" value="list_prometheus_rules(namespace)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mcp-alerts-configured-ns" target="mcp-prom-op-client">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="410" y="306.0" />
+              <mxPoint x="410" y="466.0" />
+              <mxPoint x="410" y="466.0" />
+              <mxPoint x="410" y="466.0" />
+              <mxPoint x="930" y="466.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-edge-metrics-available-to-prom-client" value="label_values&lt;br&gt;classify_metric_names" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mcp-metrics-available" target="mcp-prom-client">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="750" y="216.0" />
+              <mxPoint x="750" y="466.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-edge-add-alert-rule-to-version-gate" value="1. gate" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mcp-add-alert-rule" target="mcp-version-gate">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1270" y="216.0" />
+              <mxPoint x="1270" y="286.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-edge-add-alert-rule-to-prom-op-client" value="2. get_prometheus_rule_crd_schema&lt;br&gt;3. _prometheus_in_namespace" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;exitX=0.2000;exitY=1;exitDx=0;exitDy=0;entryX=0.2;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="mcp-add-alert-rule" target="mcp-prom-op-client">
+          <mxGeometry relative="1" as="geometry" x="-0.55">
+            <Array as="points">
+              <mxPoint x="1086" y="252.0" />
+              <mxPoint x="1086" y="426.0" />
+              <mxPoint x="998" y="426.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-edge-get-alert-rules-to-prom-op-client" value="_prometheus_in_namespace&lt;br&gt;_format_prometheus_selector" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mcp-get-alert-rules" target="mcp-prom-op-client">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2120" y="306.0" />
+              <mxPoint x="2120" y="536.0" />
+              <mxPoint x="1240" y="536.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-edge-delete-alert-rule-to-version-gate" value="2. gate (after write check)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mcp-delete-alert-rule" target="mcp-version-gate">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1760" y="266.0" />
+              <mxPoint x="1450" y="266.0" />
+              <mxPoint x="1450" y="286.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-edge-delete-alert-rule-to-prom-op-client" value="4. get_prometheus_rule (check no record)&lt;br&gt;5. delete_prometheus_rule" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mcp-delete-alert-rule" target="mcp-prom-op-client">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1835" y="316.0" />
+              <mxPoint x="1835" y="506.0" />
+              <mxPoint x="1240" y="506.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-edge-create-alert-rule-to-version-gate" value="2. gate (after write check)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mcp-create-alert-rule" target="mcp-version-gate">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1440" y="226.0" />
+              <mxPoint x="1440" y="286.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-edge-create-alert-rule-to-prom-op-client" value="4. dry_run_create (raw manifest)&lt;br&gt;5. apply&lt;br&gt;6. list_prometheuses&lt;br&gt;rule_matches_any_prometheus" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mcp-create-alert-rule" target="mcp-prom-op-client">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1560" y="316.0" />
+              <mxPoint x="1560" y="486.0" />
+              <mxPoint x="1560" y="486.0" />
+              <mxPoint x="1560" y="486.0" />
+              <mxPoint x="1240" y="486.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-edge-version-gate-to-prom-op-client" value="get_prometheus_operator_version()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mcp-version-gate" target="mcp-prom-op-client">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1190" y="376.0" />
+              <mxPoint x="1190" y="436.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-edge-prom-op-client-to-k8s-client" value="is_flux_managed on apply/delete" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mcp-prom-op-client" target="mcp-k8s-client">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1020" y="566.0" />
+              <mxPoint x="1020" y="626.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-edge-k8s-client-to-kube-api" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mcp-k8s-client" target="mcp-kube-api">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="960" y="726.0" />
+              <mxPoint x="960" y="786.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-edge-prom-client-to-prom-api" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="1" source="mcp-prom-client" target="mcp-prom-api">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="870" y="566.0" />
+              <mxPoint x="870" y="596.0" />
+              <mxPoint x="870" y="596.0" />
+              <mxPoint x="870" y="596.0" />
+              <mxPoint x="1170" y="596.0" />
+              <mxPoint x="1170" y="596.0" />
+              <mxPoint x="1170" y="596.0" />
+              <mxPoint x="1170" y="796.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-guide-add-alert-rule-to-metrics-available" value="read" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;dashed=1;dashPattern=1 4;strokeColor=#9673a6;fontColor=#9673a6;endArrow=open;exitX=0.3;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="mcp-add-alert-rule" target="mcp-metrics-available">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1208" y="106" />
+              <mxPoint x="685" y="106" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-guide-add-alert-rule-to-targets-devices-ns" value="read" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;dashed=1;dashPattern=1 4;strokeColor=#9673a6;fontColor=#9673a6;endArrow=open;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="mcp-add-alert-rule" target="mcp-targets-devices-ns">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1260" y="90" />
+              <mxPoint x="140" y="90" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-guide-add-alert-rule-to-alerts-configured" value="read" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;dashed=1;dashPattern=1 4;strokeColor=#9673a6;fontColor=#9673a6;endArrow=open;exitX=0.7;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="mcp-add-alert-rule" target="mcp-alerts-configured">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1312" y="74" />
+              <mxPoint x="965" y="74" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-guide-add-alert-rule-to-create-alert-rule" value="call next" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;dashed=1;dashPattern=1 4;strokeColor=#9673a6;fontColor=#9673a6;endArrow=open;exitX=0.3;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="mcp-add-alert-rule" target="mcp-create-alert-rule">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1208" y="58" />
+              <mxPoint x="1545" y="58" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-guide-get-alert-rules-to-alerts-configured" value="read" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;dashed=1;dashPattern=1 4;strokeColor=#9673a6;fontColor=#9673a6;endArrow=open;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="mcp-get-alert-rules" target="mcp-alerts-configured">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2125" y="42" />
+              <mxPoint x="965" y="42" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-guide-get-alert-rules-to-alerts-configured-ns" value="or read" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;dashed=1;dashPattern=1 4;strokeColor=#9673a6;fontColor=#9673a6;endArrow=open;exitX=0.7;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="mcp-get-alert-rules" target="mcp-alerts-configured-ns">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2175" y="26" />
+              <mxPoint x="415" y="26" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-legend" value="Legend" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#666666;verticalAlign=top;fontStyle=1;container=1;pointerEvents=0;" vertex="1" parent="1">
+          <mxGeometry x="2330" y="40" width="260" height="174" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-legend-0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;" edge="1" parent="mcp-legend">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="10" y="38" as="sourcePoint" />
+            <mxPoint x="50" y="38" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-legend-0-text" value="code call" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="mcp-legend">
+          <mxGeometry x="60" y="28" width="190" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-legend-1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;dashed=1;dashPattern=1 4;strokeColor=#9673a6;fontColor=#9673a6;endArrow=open;" edge="1" parent="mcp-legend">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="10" y="62" as="sourcePoint" />
+            <mxPoint x="50" y="62" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mcp-legend-1-text" value="guidance in prompt text" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="mcp-legend">
+          <mxGeometry x="60" y="52" width="190" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-legend-2" value="" style="rounded=1;html=1;fillColor=#f8cecc;strokeColor=#b85450;strokeWidth=2;" vertex="1" parent="mcp-legend">
+          <mxGeometry x="10" y="78" width="40" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-legend-2-text" value="version gated (0.89-0.94)" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="mcp-legend">
+          <mxGeometry x="60" y="76" width="190" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-legend-3" value="" style="rounded=1;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="mcp-legend">
+          <mxGeometry x="10" y="102" width="40" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-legend-3-text" value="MCP item, not gated" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="mcp-legend">
+          <mxGeometry x="60" y="100" width="190" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-legend-4" value="" style="rounded=1;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="mcp-legend">
+          <mxGeometry x="10" y="126" width="40" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-legend-4-text" value="client class" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="mcp-legend">
+          <mxGeometry x="60" y="124" width="190" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-legend-5" value="" style="rounded=1;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;dashed=1;" vertex="1" parent="mcp-legend">
+          <mxGeometry x="10" y="150" width="40" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-legend-5-text" value="external / existing" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="mcp-legend">
+          <mxGeometry x="60" y="148" width="190" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-note-mock" value="Every handler is wrapped by @mock_intercept(settings): in mock mode it replays tests/mocks/data/&lt;handler&gt;.json (bng_alerts_configured, bng_alerts_configured_by_ns, bng_metrics_available, bng_add_alert_rule, bng_get_alert_rules, create_prometheus_alert_rule, delete_prometheus_alert_rule)." style="shape=note;whiteSpace=wrap;html=1;size=14;align=left;spacingLeft=8;spacingRight=8;fontSize=11;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="2330" y="244" width="260" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-note-manifest" value="All seven items are listed in BNG_MANIFEST, served by bng://manifest; tests/test_bng_contract.py checks that list." style="shape=note;whiteSpace=wrap;html=1;size=14;align=left;spacingLeft=8;spacingRight=8;fontSize=11;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="2330" y="404" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-note-completions" value="register_bng_completions completes namespaces only for bng://targets/devices/{namespace} and bng://targets/hosts/{namespace}, not for bng://alerts/configured/{namespace} or the namespace argument of bng-get-alert-rules." style="shape=note;whiteSpace=wrap;html=1;size=14;align=left;spacingLeft=8;spacingRight=8;fontSize=11;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="2330" y="494" width="260" height="110" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page-create-tool-seq" name="3 create_prometheus_alert_rule">
+    <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="seqtool-client" value="MCP client" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;participant=umlActor;verticalAlign=bottom;spacingBottom=-14;labelBackgroundColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="100" height="1890" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-tool" value="create_prometheus_alert_rule" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;" vertex="1" parent="1">
+          <mxGeometry x="360" y="40" width="100" height="1890" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-gate" value="require_supported_operator_version" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;" vertex="1" parent="1">
+          <mxGeometry x="680" y="40" width="100" height="1890" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-promop" value="PrometheusOperatorClient" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="40" width="100" height="1890" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-k8s" value="KubernetesClient" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="40" width="100" height="1890" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-api" value="Kubernetes API server" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;" vertex="1" parent="1">
+          <mxGeometry x="1640" y="40" width="100" height="1890" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-act0" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqtool-api">
+          <mxGeometry x="45" y="420" width="10" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-act1" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqtool-k8s">
+          <mxGeometry x="45" y="370" width="10" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-act2" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqtool-promop">
+          <mxGeometry x="45" y="320" width="10" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-act3" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqtool-gate">
+          <mxGeometry x="45" y="270" width="10" height="410" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-act4" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqtool-api">
+          <mxGeometry x="45" y="960" width="10" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-act5" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqtool-k8s">
+          <mxGeometry x="45" y="910" width="10" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-act6" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqtool-promop">
+          <mxGeometry x="45" y="860" width="10" height="310" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-act7" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqtool-api">
+          <mxGeometry x="45" y="1430" width="10" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-act8" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqtool-k8s">
+          <mxGeometry x="45" y="1270" width="10" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-act9" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqtool-promop">
+          <mxGeometry x="45" y="1220" width="10" height="360" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-act10" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqtool-promop">
+          <mxGeometry x="45" y="1630" width="10" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-act11" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqtool-tool">
+          <mxGeometry x="45" y="90" width="10" height="1710" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-00" value="call(manifest)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.0476;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqtool-client" target="seqtool-act11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-01" value="alerts_write_enabled?" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.0292;entryX=1;entryY=0.0468;" edge="1" parent="1" source="seqtool-act11" target="seqtool-act11">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="470" y="180" />
+              <mxPoint x="470" y="210" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seqtool-note2" value="off: write_disabled" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="430" y="230" width="163" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-03" value="check version" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.1053;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqtool-act11" target="seqtool-act3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-04" value="get_prometheus_operator_version()" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.122;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqtool-act3" target="seqtool-act2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-05" value="read_custom_resource_definition" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.2;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqtool-act2" target="seqtool-act1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-06" value="GET CRD prometheusrules" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.3333;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqtool-act1" target="seqtool-act0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-07" value="CRD + annotations" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.6667;" edge="1" parent="1" source="seqtool-act0" target="seqtool-act1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-08" value="dict" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.8;" edge="1" parent="1" source="seqtool-act1" target="seqtool-act2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-09" value="&quot;0.89.0&quot; or None" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.7317;" edge="1" parent="1" source="seqtool-act2" target="seqtool-act3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-note10" value="outside 0.89-0.94 or unknown: unsupported_operator_version" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="750" y="640" width="260" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-11" value="version" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.345;" edge="1" parent="1" source="seqtool-act3" target="seqtool-act11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-12" value="parse; PrometheusRule model checks" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.3743;entryX=1;entryY=0.3918;" edge="1" parent="1" source="seqtool-act11" target="seqtool-act11">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="470" y="770" />
+              <mxPoint x="470" y="800" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seqtool-note13" value="invalid_manifest / recording_rule_rejected" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="430" y="820" width="260" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-14" value="dry_run_create_prometheus_rule(raw manifest)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.4503;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqtool-act11" target="seqtool-act6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-15" value="dry_run_create_custom_object" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.1613;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqtool-act6" target="seqtool-act5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-16" value="POST dryRun=All, fieldValidation=Strict" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.2381;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqtool-act5" target="seqtool-act4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-note17" value="400 unknown field: bad_request" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="1710" y="1030" width="240" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-18" value="ok (409 ignored)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.7619;" edge="1" parent="1" source="seqtool-act4" target="seqtool-act5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-19" value="" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.8387;" edge="1" parent="1" source="seqtool-act5" target="seqtool-act6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-20" value="" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.6316;" edge="1" parent="1" source="seqtool-act6" target="seqtool-act11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-21" value="apply_prometheus_rule(raw manifest)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.6608;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqtool-act11" target="seqtool-act9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-22" value="get_custom_object; is_flux_managed" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.1389;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqtool-act9" target="seqtool-act8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-note23" value="Flux-managed: flux_managed_conflict" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="1070" y="1340" width="260" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-24" value="delete_custom_object (if exists), create_custom_object" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.4444;entryX=0;entryY=0.4231;" edge="1" parent="1" source="seqtool-act9" target="seqtool-act8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-25" value="DELETE / POST fieldValidation=Strict" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.6154;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqtool-act8" target="seqtool-act7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-26" value="created" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.8077;" edge="1" parent="1" source="seqtool-act7" target="seqtool-act8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-27" value="" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.8611;" edge="1" parent="1" source="seqtool-act8" target="seqtool-act9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-28" value="" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.8713;" edge="1" parent="1" source="seqtool-act9" target="seqtool-act11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-29" value="list_prometheuses()" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.9006;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqtool-act11" target="seqtool-act10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-30" value="Prometheus list" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.9298;" edge="1" parent="1" source="seqtool-act10" target="seqtool-act11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtool-msg-31" value="rule_matches_any_prometheus" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.9591;entryX=1;entryY=0.9766;" edge="1" parent="1" source="seqtool-act11" target="seqtool-act11">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="470" y="1770" />
+              <mxPoint x="470" y="1800" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seqtool-msg-32" value="AlertRuleApplyResult" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=0.5;entryY=0.9524;" edge="1" parent="1" source="seqtool-act11" target="seqtool-client">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page-add-prompt-seq" name="4 bng-add-alert-rule">
+    <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="seqprompt-client" value="MCP client" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;participant=umlActor;verticalAlign=bottom;spacingBottom=-14;labelBackgroundColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="100" height="1420" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-prompt" value="bng_add_alert_rule" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;" vertex="1" parent="1">
+          <mxGeometry x="360" y="40" width="100" height="1420" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-gate" value="require_supported_operator_version" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;" vertex="1" parent="1">
+          <mxGeometry x="680" y="40" width="100" height="1420" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-promop" value="PrometheusOperatorClient" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="40" width="100" height="1420" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-k8s" value="KubernetesClient" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="40" width="100" height="1420" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-api" value="Kubernetes API server" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;" vertex="1" parent="1">
+          <mxGeometry x="1640" y="40" width="100" height="1420" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-act0" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqprompt-api">
+          <mxGeometry x="45" y="290" width="10" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-act1" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqprompt-k8s">
+          <mxGeometry x="45" y="240" width="10" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-act2" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqprompt-promop">
+          <mxGeometry x="45" y="190" width="10" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-act3" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqprompt-gate">
+          <mxGeometry x="45" y="140" width="10" height="410" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-act4" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqprompt-api">
+          <mxGeometry x="45" y="700" width="10" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-act5" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqprompt-k8s">
+          <mxGeometry x="45" y="650" width="10" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-act6" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqprompt-promop">
+          <mxGeometry x="45" y="600" width="10" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-act7" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqprompt-api">
+          <mxGeometry x="45" y="1000" width="10" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-act8" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqprompt-k8s">
+          <mxGeometry x="45" y="950" width="10" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-act9" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqprompt-promop">
+          <mxGeometry x="45" y="900" width="10" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-act10" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#ffffff;" vertex="1" parent="seqprompt-prompt">
+          <mxGeometry x="45" y="90" width="10" height="1240" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-00" value="get_prompt(objective)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=0.5;exitY=0.0634;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqprompt-client" target="seqprompt-act10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-01" value="check version" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.0403;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqprompt-act10" target="seqprompt-act3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-02" value="get_prometheus_operator_version()" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.122;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqprompt-act3" target="seqprompt-act2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-03" value="read_custom_resource_definition" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.2;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqprompt-act2" target="seqprompt-act1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-04" value="GET CRD prometheusrules" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.3333;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqprompt-act1" target="seqprompt-act0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-05" value="CRD" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.6667;" edge="1" parent="1" source="seqprompt-act0" target="seqprompt-act1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-06" value="" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.8;" edge="1" parent="1" source="seqprompt-act1" target="seqprompt-act2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-07" value="annotation value" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.7317;" edge="1" parent="1" source="seqprompt-act2" target="seqprompt-act3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-note8" value="outside 0.89-0.94 or unknown: unsupported_operator_version" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="750" y="510" width="260" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-09" value="version" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.371;" edge="1" parent="1" source="seqprompt-act3" target="seqprompt-act10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-10" value="get_prometheus_rule_crd_schema()" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.4113;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqprompt-act10" target="seqprompt-act6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-11" value="read_custom_resource_definition" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.2;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqprompt-act6" target="seqprompt-act5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-12" value="GET CRD prometheusrules" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.3333;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqprompt-act5" target="seqprompt-act4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-13" value="CRD" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.6667;" edge="1" parent="1" source="seqprompt-act4" target="seqprompt-act5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-14" value="" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.8;" edge="1" parent="1" source="seqprompt-act5" target="seqprompt-act6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-15" value="storage version spec schema" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.6129;" edge="1" parent="1" source="seqprompt-act6" target="seqprompt-act10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-16" value="list_prometheuses (_prometheus_in_namespace)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.6532;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqprompt-act10" target="seqprompt-act9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-17" value="list_custom_objects(PROMETHEUS)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.2;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqprompt-act9" target="seqprompt-act8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-18" value="LIST prometheuses" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.3333;entryX=0;entryY=0.0;" edge="1" parent="1" source="seqprompt-act8" target="seqprompt-act7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-19" value="items" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.6667;" edge="1" parent="1" source="seqprompt-act7" target="seqprompt-act8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-20" value="" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.8;" edge="1" parent="1" source="seqprompt-act8" target="seqprompt-act9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-21" value="Prometheus" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=1;entryY=0.8548;" edge="1" parent="1" source="seqprompt-act9" target="seqprompt-act10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-note22" value="KubernetesClientError: kubernetes_unreachable" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="430" y="1220" width="260" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="seqprompt-msg-23" value="render: version line + release-X.Y API reference, schema, selector" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;exitX=1;exitY=0.9435;entryX=1;entryY=0.9677;" edge="1" parent="1" source="seqprompt-act10" target="seqprompt-act10">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="470" y="1300" />
+              <mxPoint x="470" y="1330" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seqprompt-msg-24" value="PromptMessage" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;curved=0;rounded=0;strokeColor=#999999;fontColor=#999999;exitX=0;exitY=1.0;entryX=0.5;entryY=0.9366;" edge="1" parent="1" source="seqprompt-act10" target="seqprompt-client">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page-version-check" name="5 Operator version check">
+    <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="900" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="gate-start" value="require_supported_operator_version&lt;br&gt;(prom_op, ctx)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="170" y="20" width="260" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-read" value="prom_op.get_prometheus_operator_version()&lt;br&gt;reads operator.prometheus.io/version&lt;br&gt;on prometheusrules.monitoring.coreos.com" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="140" y="120" width="320" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-k8s-error" value="Kubernetes error?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="210" y="240" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-raise-k8s" value="_raise_k8s_error&lt;br&gt;(not_found, permission_denied, ...)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="560" y="255" width="280" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-present" value="Annotation present?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="210" y="380" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-parses" value="Parses as major.minor?&lt;br&gt;(v prefix, patch, suffix ignored)" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="180" y="510" width="240" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-too-old" value="Below (0, 89)?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="220" y="670" width="160" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-too-new" value="Above (0, 94)?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="220" y="800" width="160" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-ok" value="return the version string" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="190" y="940" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-unsupported" value="raise ErrorResponse&lt;br&gt;&lt;b&gt;unsupported_operator_version&lt;/b&gt;&lt;br&gt;&lt;br&gt;detail names the installed version&lt;br&gt;(or the annotation problem)&lt;br&gt;and the supported range 0.89.x to 0.94.x" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="560" y="380" width="280" height="510" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-edge-start-to-read" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="gate-start" target="gate-read">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-edge-read-to-k8s-error" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="gate-read" target="gate-k8s-error">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-edge-k8s-error-to-raise-k8s" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="gate-k8s-error" target="gate-raise-k8s">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-edge-k8s-error-to-present" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="gate-k8s-error" target="gate-present">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-edge-present-to-parses" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="gate-present" target="gate-parses">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-edge-parses-to-too-old" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="gate-parses" target="gate-too-old">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-edge-too-old-to-too-new" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="gate-too-old" target="gate-too-new">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-edge-too-new-to-ok" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="gate-too-new" target="gate-ok">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-edge-present-to-unsupported" value="no: missing" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.0882;entryDx=0;entryDy=0;" edge="1" parent="1" source="gate-present" target="gate-unsupported">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-edge-parses-to-unsupported" value="no: unparseable" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.3627;entryDx=0;entryDy=0;" edge="1" parent="1" source="gate-parses" target="gate-unsupported">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-edge-too-old-to-unsupported" value="yes: too old" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.6569;entryDx=0;entryDy=0;" edge="1" parent="1" source="gate-too-old" target="gate-unsupported">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-edge-too-new-to-unsupported" value="yes: too new" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;fontSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.9118;entryDx=0;entryDy=0;" edge="1" parent="1" source="gate-too-new" target="gate-unsupported">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

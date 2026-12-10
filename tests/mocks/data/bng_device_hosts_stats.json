@@ -1,7 +1,7 @@
 [
   {
     "args": {
-      "device": "clab-sros-bngt-bng1"
+      "network_device_target": "clab-sros-bngt-bng1"
     },
     "response_type": "DeviceHostsStatsResult",
     "mock_data": {
@@ -14,7 +14,7 @@
   },
   {
     "args": {
-      "device": "clab-sros-bngt-bng2"
+      "network_device_target": "clab-sros-bngt-bng2"
     },
     "response_type": "DeviceHostsStatsResult",
     "mock_data": {
@@ -27,7 +27,7 @@
   },
   {
     "args": {
-      "device": "clab-sros-bngt-bng3"
+      "network_device_target": "clab-sros-bngt-bng3"
     },
     "response_type": "ErrorResponse",
     "mock_data": {

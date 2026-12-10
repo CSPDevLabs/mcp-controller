@@ -7,6 +7,11 @@
 #   label selectors) → list nok.dev CRs; label-selector validation uses
 #   list_cluster_custom_object so cluster-scoped list is required
 # - templates accept arbitrary {namespace}, so a namespaced Role is insufficient
+# - bng://alerts/configured* list PrometheusRules across namespaces; the create
+#   tool dry-runs, gets, deletes and creates them; the delete tool gets and
+#   deletes them
+# - Prometheus CRs are listed for ruleSelector checks; the PrometheusRule CRD is
+#   read for its schema and the operator version annotation
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -25,6 +30,15 @@ rules:
       - networkdevicetargets
       - networkhosttargets
     verbs: ["get", "list"]
+  - apiGroups: ["monitoring.coreos.com"]
+    resources: ["prometheusrules"]
+    verbs: ["get", "list", "create", "delete"]
+  - apiGroups: ["monitoring.coreos.com"]
+    resources: ["prometheuses"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apiextensions.k8s.io"]
+    resources: ["customresourcedefinitions"]
+    verbs: ["get"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding

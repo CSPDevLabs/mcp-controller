@@ -28,6 +28,18 @@ def main() -> int:
         default=None,
         help="HTTP server bind port (overrides config)",
     )
+    parser.add_argument(
+        "--log-color",
+        action="store_true",
+        default=False,
+        help="Enable colored output",
+    )
+    parser.add_argument(
+        "--alerts-write-enabled",
+        action="store_true",
+        default=False,
+        help="Enable alerts write",
+    )
     mock_group = parser.add_mutually_exclusive_group()
     mock_group.add_argument(
         "--mock",
@@ -49,12 +61,19 @@ def main() -> int:
         overrides["host"] = args.host
     if args.port is not None:
         overrides["port"] = args.port
+    # Color override, off unless requested (applied on interactive terminals only)
+    if args.log_color:
+        overrides["log_color"] = True
+    # YAML file overrides in accordance to priority order:
+    # init setting -> yaml file -> ENV vars -> .env file -> file secret settings
     if args.config is not None:
         overrides["yaml_file"] = args.config
     if args.mock:
         overrides["mock"] = True
     if args.mock_data_record:
         overrides["mock_data_record"] = True
+    if args.alerts_write_enabled:
+        overrides["alerts_write_enabled"] = True
 
     settings = Settings(**overrides)
 

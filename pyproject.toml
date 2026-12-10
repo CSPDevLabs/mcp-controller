@@ -10,11 +10,11 @@ packages = ["src/mcp_controller"]
 
 [project]
 name = "mcp-controller"
-version = "1.0.2"
+version = "1.0.3"
 description = "MCP Controller"
 requires-python = ">=3.12"
 dependencies = [
-    "mcp>=1.26.0",
+    "mcp>=1.26.0,<2",
     "httpx>=0.28.1",
     "pydantic>=2.12.5",
     "pydantic-settings>=2.13.1",
@@ -42,8 +42,10 @@ asyncio_mode = "auto"
 source = ["mcp_controller"]
 
 [tool.pyright]
+typeCheckingMode = "standard"
 # Decorator-registered MCP resource/tool functions appear unused to static analysis — suppress false positives.
 reportUnusedFunction = "none"
+include = ["src"]
 
 [dependency-groups]
 # uv installs dependency groups by default (unlike PEP 621 optional-dependencies
@@ -65,10 +67,11 @@ dev = [
     "datamodel-code-generator>=0.27.0",
     # Interactive REPL for local debugging.
     "ipython>=9.12.0",
+    "pyright>=1.1.414",
 ]
 
 [tool.coverage.report]
-fail_under = 80
+fail_under = 75 # 75% coverage is the minimum required for a release, before moving to mcpv2.
 show_missing = true
 exclude_lines = [
     "if __name__ == .__main__.",

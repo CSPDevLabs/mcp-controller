@@ -23,18 +23,17 @@ NAMESPACE_TEMPLATE_URIS = {
 }
 
 
-def register_bng_completions(mcp: FastMCP, settings: Settings) -> None:
+def register_bng_completions(mcp: FastMCP, settings: Settings, k8s: KubernetesClient) -> None:
     """Register BNG completions on the MCP server.
 
     Args:
         mcp:      The FastMCP server instance.
         settings: Application settings (provides `k8s_namespace`).
+        k8s:      Kubernetes client.
 
     Returns:
         None
     """
-    k8s = KubernetesClient(namespace=settings.k8s_namespace)
-
     # Completions for prompt arguments and resource template variables
 
     @mcp.completion()
@@ -87,5 +86,3 @@ def register_bng_completions(mcp: FastMCP, settings: Settings) -> None:
                 return Completion(
                     values=[]
                 )  # no completions for other resource templates or arguments
-
-        return Completion(values=[])  # default to no completions for other cases

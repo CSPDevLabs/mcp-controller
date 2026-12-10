@@ -1,0 +1,20 @@
+[
+  {
+    "args": {
+      "name": "system-resource-alerts",
+      "namespace": "nok-bng"
+    },
+    "response_type": "AlertRuleDeleteResult",
+    "mock_data": {
+      "name": "system-resource-alerts",
+      "namespace": "nok-bng",
+      "labels": {
+        "role": "alert-rules"
+      },
+      "groups": [
+        "system-usage"
+      ],
+      "rules_deleted": 2
+    }
+  }
+]

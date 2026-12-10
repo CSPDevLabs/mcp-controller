@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import NoReturn
@@ -10,8 +11,9 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ResourceError
 from mcp.server.fastmcp.server import Context
 
-from mcp_controller.bng.types import QueryWindow, TargetSummary
+from mcp_controller.bng.types import MetricsAvailable, QueryWindow, SeriesStats, TargetSummary
 from mcp_controller.core.k8s_types import NetworkDeviceTarget, NetworkHostTarget
+from mcp_controller.core.prometheus_operator_types import Prometheus, PrometheusRule
 from mcp_controller.core.types import ErrorResponse, MetricResult
 from mcp_controller.core.kubernetes_client import (
     KubernetesBadRequestError,
@@ -24,6 +26,14 @@ from mcp_controller.core.kubernetes_client import (
 from mcp_controller.core.prometheus_client import (
     PrometheusClient,
     PrometheusClientError,
+    PrometheusHTTPError,
+)
+from mcp_controller.core.prometheus_operator_client import (
+    MAX_SUPPORTED_OPERATOR_VERSION,
+    MIN_SUPPORTED_OPERATOR_VERSION,
+    PROMETHEUS_OPERATOR_VERSION_ANNOTATION,
+    PROMETHEUS_RULE_CRD_NAME,
+    PrometheusOperatorClient,
 )
 
 logger = logging.getLogger(__name__)
@@ -31,10 +41,10 @@ logger = logging.getLogger(__name__)
 
 async def _raise_resource_error(
     uri: str,
-    exc: KubernetesClientError | NotImplementedError,
+    exc: KubernetesClientError | PrometheusClientError | NotImplementedError,
     ctx: Context | None = None,
 ) -> NoReturn:
-    """Classify a K8s error and raise a `ResourceError`.
+    """Classify a K8s or Prometheus error and raise a `ResourceError`.
 
     Resource-facing counterpart of `_raise_k8s_error`: logs the error,
     optionally notifies the MCP client, and raises `ResourceError` so
@@ -43,8 +53,9 @@ async def _raise_resource_error(
 
     Args:
         uri: The resource URI that failed (for context in the message).
-        exc: The caught `KubernetesClientError` (or subclass), or a
-            `NotImplementedError` for capabilities not yet available.
+        exc: The caught `KubernetesClientError` (or subclass), a
+            `PrometheusClientError` (or subclass), or a `NotImplementedError`
+            for capabilities not yet available.
         ctx: Optional MCP request context for client-visible error messages.
 
     Raises:
@@ -62,6 +73,10 @@ async def _raise_resource_error(
         category = "permission_denied"
     elif isinstance(exc, KubernetesSchemaError):
         category = "schema_validation"
+    elif isinstance(exc, PrometheusHTTPError) and exc.status_code == 400:
+        category = "invalid_query"
+    elif isinstance(exc, PrometheusClientError):
+        category = "prometheus_error"
     else:
         category = "api_error"
 
@@ -119,6 +134,82 @@ async def _raise_k8s_error(
         await ctx.error(f"{uri}: {detail}")
 
     raise ErrorResponse(error=category, detail=detail, uri=uri) from exc
+
+
+# Prometheus Operator version gate for rule authoring.
+# -------------------------------------------------------------------------------------------------
+
+# Leading `v` optional; patch and any suffix (`.2`, `-rc.1`) are ignored.
+_OPERATOR_VERSION_RE = re.compile(r"^v?(\d+)\.(\d+)(?:[.\-+].*)?$")
+
+
+def parse_operator_version(version: str) -> tuple[int, int] | None:
+    """Parse a prometheus-operator version string into `(major, minor)`.
+
+    Args:
+        version: Annotation value, e.g. `"0.89.0"`, `"v0.94.0-rc.1"`.
+
+    Returns:
+        `(major, minor)`, or `None` when the string is not a version.
+    """
+    match = _OPERATOR_VERSION_RE.match(version.strip())
+    if match is None:
+        return None
+    return int(match.group(1)), int(match.group(2))
+
+
+async def require_supported_operator_version(
+    prom_op: PrometheusOperatorClient, ctx: Context
+) -> str:
+    """Return the installed prometheus-operator version if rule authoring supports it.
+
+    Reads the `operator.prometheus.io/version` annotation from the
+    PrometheusRule CRD and compares its major.minor against
+    `MIN_SUPPORTED_OPERATOR_VERSION` and `MAX_SUPPORTED_OPERATOR_VERSION`
+    (both inclusive). A missing or unparseable annotation is refused.
+
+    Args:
+        prom_op: Prometheus Operator client.
+        ctx:     MCP request context for client-visible error messages.
+
+    Returns:
+        The annotation value as written, e.g. `"0.89.0"`.
+
+    Raises:
+        ErrorResponse: `unsupported_operator_version` when the version is
+            outside the supported range, missing, or unparseable; or the
+            `_raise_k8s_error` category when the CRD cannot be read.
+    """
+    uri = PROMETHEUS_RULE_CRD_NAME
+    try:
+        version = await prom_op.get_prometheus_operator_version()
+    except KubernetesClientError as exc:
+        await _raise_k8s_error(uri, exc, ctx)
+
+    lo_major, lo_minor = MIN_SUPPORTED_OPERATOR_VERSION
+    hi_major, hi_minor = MAX_SUPPORTED_OPERATOR_VERSION
+    supported = f"rule authoring supports {lo_major}.{lo_minor}.x to {hi_major}.{hi_minor}.x"
+
+    if version is None:
+        detail = (
+            f"annotation {PROMETHEUS_OPERATOR_VERSION_ANNOTATION} missing on "
+            f"{PROMETHEUS_RULE_CRD_NAME}; {supported}"
+        )
+    else:
+        parsed = parse_operator_version(version)
+        if parsed is None:
+            detail = (
+                f"annotation {PROMETHEUS_OPERATOR_VERSION_ANNOTATION}={version!r} on "
+                f"{PROMETHEUS_RULE_CRD_NAME} is not a version; {supported}"
+            )
+        elif MIN_SUPPORTED_OPERATOR_VERSION <= parsed <= MAX_SUPPORTED_OPERATOR_VERSION:
+            return version
+        else:
+            detail = f"prometheus-operator {version} is installed; {supported}"
+
+    logger.error("%s: unsupported_operator_version — %s", uri, detail)
+    await ctx.error(f"{uri}: {detail}")
+    raise ErrorResponse(error="unsupported_operator_version", detail=detail)
 
 
 # Mapping from duration suffix to `timedelta` keyword argument.
@@ -408,6 +499,44 @@ async def prepare_device(device: str, k8s_namespace: str, mcp: FastMCP, ctx: Con
     return resolved
 
 
+async def verify_device_metric(metric: str, mcp: FastMCP) -> None:
+    """Verify that a metric name is listed by the ``bng://metrics/available`` resource.
+
+    Only names in ``device_metrics`` are accepted: rule-generated series
+    (``ALERTS``) and scrape housekeeping (``up``, ``scrape_*``) are not device
+    telemetry. A name from this allow-list is also a valid PromQL identifier,
+    so it can be placed in a query without further escaping.
+
+    Args:
+        metric: Metric name supplied by the caller.
+        mcp: The FastMCP server instance used to read registered resources.
+
+    Raises:
+        ErrorResponse: with `error="unknown_metric"` when the name is not in
+            ``device_metrics``, or `error="prometheus_error"` when the
+            resource cannot be read.
+    """
+    try:
+        results = await mcp.read_resource("bng://metrics/available")
+    except ResourceError as exc:
+        raise ErrorResponse(
+            error="prometheus_error",
+            detail=f"Cannot read bng://metrics/available: {exc}",
+        ) from exc
+
+    content = "\n".join(r.content for r in results if isinstance(r.content, str))
+    available = MetricsAvailable.model_validate_json(content)
+
+    if metric not in available.device_metrics:
+        raise ErrorResponse(
+            error="unknown_metric",
+            detail=(
+                f"Metric {metric!r} is not a device metric. "
+                "Read bng://metrics/available and pick a name from device_metrics."
+            ),
+        )
+
+
 @dataclass(frozen=True, slots=True)
 class SampleStats:
     """Summary statistics computed over metric sample values.
@@ -440,6 +569,35 @@ def compute_sample_stats(result: MetricResult) -> SampleStats:
         min=min(values),
         max=max(values),
     )
+
+
+def compute_series_stats(result: MetricResult) -> list[SeriesStats]:
+    """Compute count, average, min, max, and last value for each series in a `MetricResult`.
+
+    Args:
+        result: Prometheus range-query result containing zero or more series.
+
+    Returns:
+        One `SeriesStats` per series, in the same order as `result.series`.
+        Stat fields are `None` for a series with no samples.
+    """
+    stats: list[SeriesStats] = []
+    for series in result.series:
+        values = [sample.value for sample in series.samples]
+        if not values:
+            stats.append(SeriesStats(labels=series.labels))
+            continue
+        stats.append(
+            SeriesStats(
+                labels=series.labels,
+                sample_count=len(values),
+                avg=sum(values) / len(values),
+                min=min(values),
+                max=max(values),
+                last=values[-1],
+            )
+        )
+    return stats
 
 
 def _target_summary(target: NetworkDeviceTarget | NetworkHostTarget) -> TargetSummary:
@@ -476,6 +634,122 @@ def _serialize_targets(targets: list[NetworkDeviceTarget] | list[NetworkHostTarg
     )
 
 
+def _serialize_prometheus_rules(rules: list[PrometheusRule]) -> str:
+    """Serialize a list of `PrometheusRule` CRs to JSON using Pydantic's `model_dump`.
+
+    Args:
+        rules: List of validated `PrometheusRule` models.
+
+    Returns:
+        Pretty-printed JSON string.
+    """
+    return json.dumps(
+        [r.model_dump(mode="json", by_alias=True, exclude_none=True) for r in rules],
+        indent=2,
+    )
+
+
+# Metric-name classification for the `bng://metrics/available` resource.
+# -------------------------------------------------------------------------------------------------
+
+_SCRAPE_META_EXACT = frozenset({"up"})
+_SCRAPE_META_PREFIX = "scrape_"
+_RULE_GENERATED_PREFIX = "ALERTS"
+
+
+def classify_metric_names(names: list[str]) -> MetricsAvailable:
+    """Split Prometheus `__name__` label values into device/rule/scrape-meta buckets.
+
+    Args:
+        names: All metric names returned by `PrometheusClient.label_values()`.
+
+    Returns:
+        `MetricsAvailable` with device telemetry separated from rule-generated
+        series (`ALERTS`, `ALERTS_FOR_STATE`) and scrape housekeeping metrics
+        (`up`, `scrape_*`), so the LLM does not mistake either for a signal.
+    """
+    device: list[str] = []
+    rule_generated: list[str] = []
+    scrape_meta: list[str] = []
+    for name in names:
+        if name in _SCRAPE_META_EXACT or name.startswith(_SCRAPE_META_PREFIX):
+            scrape_meta.append(name)
+        elif name.startswith(_RULE_GENERATED_PREFIX):
+            rule_generated.append(name)
+        else:
+            device.append(name)
+    return MetricsAvailable(
+        device_metrics=device,
+        rule_generated_metrics=rule_generated,
+        scrape_meta_metrics=scrape_meta,
+        total_count=len(names),
+    )
+
+
+# PrometheusRule selection matching for the create-alert-rule tool.
+# -------------------------------------------------------------------------------------------------
+
+
+def rule_matches_any_prometheus(
+    rule_labels: dict[str, str],
+    rule_namespace: str,
+    prometheuses: list[Prometheus],
+) -> bool:
+    """Return whether any `Prometheus` instance would select and evaluate this rule.
+
+    Mirrors prometheus-operator's `ruleSelector` semantics: an instance with
+    no `ruleSelector` (or an empty `matchLabels`) selects no `PrometheusRule`
+    objects at all. When `ruleNamespaceSelector` is unset, the operator
+    restricts selection to the `Prometheus` object's own namespace; when it
+    is set, this check cannot evaluate arbitrary namespace label selectors
+    without extra API calls, so it conservatively treats the namespace as
+    unconstrained (a possible match) rather than reporting a false negative.
+
+    Args:
+        rule_labels:    `metadata.labels` of the `PrometheusRule` being applied.
+        rule_namespace: `metadata.namespace` of the `PrometheusRule` being applied.
+        prometheuses:   All `Prometheus` CRs in the cluster.
+
+    Returns:
+        `True` if at least one instance would select this rule.
+    """
+    for prom in prometheuses:
+        spec = prom.spec
+        if spec is None or spec.rule_selector is None or not spec.rule_selector.match_labels:
+            continue
+        required = spec.rule_selector.match_labels
+        if not all(rule_labels.get(k) == v for k, v in required.items()):
+            continue
+        if spec.rule_namespace_selector is None:
+            prom_namespace = prom.metadata.namespace if prom.metadata else None
+            if prom_namespace and prom_namespace != rule_namespace:
+                continue
+        return True
+    return False
+
+
+def _promql_error_detail(exc: PrometheusClientError, promql: str) -> tuple[str, str]:
+    """Classify a Prometheus failure and build a self-correctable detail string.
+
+    A `400` from Prometheus means the request itself was malformed —
+    almost always the PromQL expression — and is fixable by the caller,
+    unlike a connection or timeout failure. It is therefore reported under
+    a distinct `invalid_query` category with the offending expression
+    echoed back, so an LLM driving the tool can see what it actually sent
+    and correct it rather than retrying the same broken query.
+
+    Args:
+        exc:    The caught Prometheus client exception.
+        promql: The PromQL expression that was sent.
+
+    Returns:
+        Tuple of `(error_category, detail)`.
+    """
+    if isinstance(exc, PrometheusHTTPError) and exc.status_code == 400:
+        return "invalid_query", f"{exc}; query={promql}"
+    return "prometheus_error", str(exc)
+
+
 async def execute_instant_query(
     prom: PrometheusClient,
     promql: str,
@@ -494,15 +768,19 @@ async def execute_instant_query(
         A `MetricResult` with `result_type="vector"`.
 
     Raises:
-        ErrorResponse: on Prometheus client failure or unexpected result type.
+        ErrorResponse: with `error="invalid_query"` when Prometheus rejects
+            the expression (HTTP 400), `error="prometheus_error"` on any
+            other client failure, or `error="unexpected_result_type"` when
+            the response is not a vector.
     """
     try:
         result = await prom.query(promql)
     except PrometheusClientError as exc:
-        logger.error("%s failed: %s", tool_name, exc)
+        category, detail = _promql_error_detail(exc, promql)
+        logger.error("%s failed (%s): %s", tool_name, category, detail)
         raise ErrorResponse(
-            error="prometheus_error",
-            detail=str(exc),
+            error=category,
+            detail=detail,
             device=device,
         ) from exc
 
@@ -547,7 +825,10 @@ async def execute_range_query(
         A `MetricResult` on success.
 
     Raises:
-        ErrorResponse: on Prometheus client failure or unexpected result type.
+        ErrorResponse: with `error="invalid_query"` when Prometheus rejects
+            the expression (HTTP 400), `error="prometheus_error"` on any
+            other client failure, or `error="unexpected_result_type"` when
+            the response is not a matrix.
     """
     try:
         result = await prom.query_range(
@@ -557,10 +838,11 @@ async def execute_range_query(
             step=step,
         )
     except PrometheusClientError as exc:
-        logger.error("%s failed: %s", tool_name, exc)
+        category, detail = _promql_error_detail(exc, promql)
+        logger.error("%s failed (%s): %s", tool_name, category, detail)
         raise ErrorResponse(
-            error="prometheus_error",
-            detail=str(exc),
+            error=category,
+            detail=detail,
             device=device,
             interval=interval,
         ) from exc

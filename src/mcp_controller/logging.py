@@ -1,8 +1,11 @@
 import logging
 import socket
 import sys
+from typing import TextIO
 
 from pythonjsonlogger.json import JsonFormatter
+from rich.console import Console
+
 from mcp_controller.config import Settings
 
 
@@ -13,8 +16,10 @@ class SyslogRFC5424Formatter(JsonFormatter):
     def __init__(self, settings: Settings) -> None:
         super().__init__(
             # <PRI>VERSION TIMESTAMP HOSTNAME APP-NAME PROCID MSGID STRUCTURED-DATA MSG
-            fmt="%(asctime)s %(levelname)s %(name)s %(process)d %(funcName)s %(request_id)s \
-                %(message)s",
+            fmt=(
+                "%(asctime)s %(levelname)s %(name)s %(process)d %(funcName)s %(request_id)s "
+                "%(message)s"
+            ),
             rename_fields={
                 "asctime": "timestamp",  # RFC 5424: TIMESTAMP
                 "levelname": "severity",  # RFC 5424: derived from PRI
@@ -36,8 +41,29 @@ class SyslogRFC5424Formatter(JsonFormatter):
         )
 
 
+class ColorJsonHandler(logging.StreamHandler[TextIO]):
+    """Prints each JSON record with color, for interactive terminals."""
+
+    def __init__(self) -> None:
+        super().__init__(sys.stdout)
+        self._console = Console(file=sys.stdout, soft_wrap=True)
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            self._console.print_json(self.format(record), indent=None)
+        except Exception:
+            self.handleError(record)
+
+
 def setup_logging(settings: Settings) -> None:
     """Setup the logging for the application.
+
+    Configures the root logger, so application and MCP SDK records share one
+    JSON format. Must run before `FastMCP(...)` is created.
+
+    The JSON is colored when stdout is an interactive terminal only;
+    when it is redirected (k8s pod), records stay plain JSON so
+    log collectors never receive escape codes.
 
     This function is idempotent, because it clears existing handlers
     before adding new ones.
@@ -52,15 +78,21 @@ def setup_logging(settings: Settings) -> None:
     level = getattr(logging, settings.log_level)
 
     # Build the handler + formatter pair
-    handler = logging.StreamHandler(sys.stdout)
-
+    if settings.log_color:
+        # Color only on an interactive terminal; redirected output stays plain JSON
+        handler = ColorJsonHandler() if sys.stdout.isatty() else logging.StreamHandler(sys.stdout)
+    else:
+        handler = logging.StreamHandler(sys.stdout)
+    # Set JSON formatter
     handler.setFormatter(SyslogRFC5424Formatter(settings))
 
-    # Apply to "mcp-controller" logger (parent of all "mcp-controller.*" loggers)
-    root: logging.Logger = logging.getLogger("mcp-controller")
+    # Apply to the root logger (parent of every logger, including third-party ones)
+    root: logging.Logger = logging.getLogger()
+
     # Remove any existing handlers
     root.handlers.clear()
     # Adding only one handler
     root.addHandler(handler)
+
     # Setting the level
     root.setLevel(level)

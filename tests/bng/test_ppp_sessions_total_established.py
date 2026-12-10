@@ -47,11 +47,7 @@ def _register_and_get_tool(mock_prom: AsyncMock):
 
     settings = Settings(k8s_namespace=TEST_NAMESPACE)
     mcp = FastMCP(name="test")
-    with (
-        patch("mcp_controller.bng.tools.KubernetesClient", return_value=AsyncMock()),
-        patch("mcp_controller.bng.tools.PrometheusClient", return_value=mock_prom),
-    ):
-        register_bng_tools(mcp, settings)
+    register_bng_tools(mcp, settings, AsyncMock(), mock_prom, AsyncMock())
     return mcp._tool_manager._tools[TOOL_NAME]
 
 
@@ -70,7 +66,7 @@ class TestPppSessionsTotalEstablished:
         tool = _register_and_get_tool(mock_prom)
 
         result = await tool.fn(
-            device="bng-01", interval="5m", step="1m", ctx=mock_ctx
+            network_device_target="bng-01", interval="5m", step="1m", ctx=mock_ctx
         )
 
         assert result.device == DEVICE_SOURCE
@@ -88,7 +84,7 @@ class TestPppSessionsTotalEstablished:
         tool = _register_and_get_tool(mock_prom)
 
         result = await tool.fn(
-            device="bng-01", interval="5m", step="1m", ctx=mock_ctx
+            network_device_target="bng-01", interval="5m", step="1m", ctx=mock_ctx
         )
 
         assert result.currently_established == 42
@@ -101,7 +97,7 @@ class TestPppSessionsTotalEstablished:
         tool = _register_and_get_tool(mock_prom)
 
         result = await tool.fn(
-            device="bng-01", interval="5m", step="1m", ctx=mock_ctx
+            network_device_target="bng-01", interval="5m", step="1m", ctx=mock_ctx
         )
 
         assert result.currently_established is None
@@ -112,7 +108,7 @@ class TestPppSessionsTotalEstablished:
         mock_prom = _make_prom(_matrix([]), _vector([]))
         tool = _register_and_get_tool(mock_prom)
 
-        await tool.fn(device="bng-01", interval="5m", step="1m", ctx=mock_ctx)
+        await tool.fn(network_device_target="bng-01", interval="5m", step="1m", ctx=mock_ctx)
 
         promql = mock_prom.query_range.call_args.args[0]
         assert "state_subscriber_mgmt_statistics_sessions_current_value" in promql
@@ -125,7 +121,7 @@ class TestPppSessionsTotalEstablished:
 
         with pytest.raises(ErrorResponse) as exc:
             await tool.fn(
-                device="bng-01", interval="5xyz", step="1m", ctx=mock_ctx
+                network_device_target="bng-01", interval="5xyz", step="1m", ctx=mock_ctx
             )
         assert exc.value.error == "invalid_interval"
         mock_prom.query_range.assert_not_awaited()
@@ -138,6 +134,6 @@ class TestPppSessionsTotalEstablished:
 
         with pytest.raises(ErrorResponse) as exc:
             await tool.fn(
-                device="bng-01", interval="5m", step="1m", ctx=mock_ctx
+                network_device_target="bng-01", interval="5m", step="1m", ctx=mock_ctx
             )
         assert exc.value.error == "prometheus_error"

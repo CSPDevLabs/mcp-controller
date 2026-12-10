@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -53,8 +53,7 @@ def _make_mock_k8s() -> AsyncMock:
 def _build_mcp_with_resources(settings: Settings, mock_k8s: AsyncMock) -> FastMCP:
     """Create a FastMCP server with BNG resources registered."""
     mcp = FastMCP(name="test")
-    with patch("mcp_controller.bng.resources.KubernetesClient", return_value=mock_k8s):
-        register_bng_resources(mcp, settings)
+    register_bng_resources(mcp, settings, mock_k8s, AsyncMock(), AsyncMock())
     return mcp
 
 
@@ -138,17 +137,14 @@ class TestToolDeviceVerification:
         mock_prom = AsyncMock()
 
         mcp = FastMCP(name="test")
-        with (
-            patch("mcp_controller.bng.resources.KubernetesClient", return_value=mock_k8s),
-            patch("mcp_controller.bng.tools.KubernetesClient", return_value=mock_k8s),
-            patch("mcp_controller.bng.tools.PrometheusClient", return_value=mock_prom),
-        ):
-            register_bng_resources(mcp, settings)
-            register_bng_tools(mcp, settings)
+        register_bng_resources(mcp, settings, mock_k8s, mock_prom, AsyncMock())
+        register_bng_tools(mcp, settings, mock_k8s, mock_prom, AsyncMock())
 
         tool = mcp._tool_manager._tools["bng_device_cpu_usage"]
         with pytest.raises(ErrorResponse) as exc_info:
-            await tool.fn(device="no-such-device", interval="5m", step="1m", ctx=mock_ctx)
+            await tool.fn(
+                network_device_target="no-such-device", interval="5m", step="1m", ctx=mock_ctx
+            )
 
         data = exc_info.value.model_dump(mode="json")
         assert data["error"] == "device_not_found"
@@ -162,17 +158,14 @@ class TestToolDeviceVerification:
         mock_prom = AsyncMock()
 
         mcp = FastMCP(name="test")
-        with (
-            patch("mcp_controller.bng.resources.KubernetesClient", return_value=mock_k8s),
-            patch("mcp_controller.bng.tools.KubernetesClient", return_value=mock_k8s),
-            patch("mcp_controller.bng.tools.PrometheusClient", return_value=mock_prom),
-        ):
-            register_bng_resources(mcp, settings)
-            register_bng_tools(mcp, settings)
+        register_bng_resources(mcp, settings, mock_k8s, mock_prom, AsyncMock())
+        register_bng_tools(mcp, settings, mock_k8s, mock_prom, AsyncMock())
 
         tool = mcp._tool_manager._tools["bng_device_memory_usage"]
         with pytest.raises(ErrorResponse) as exc_info:
-            await tool.fn(device="no-such-device", interval="5m", step="1m", ctx=mock_ctx)
+            await tool.fn(
+                network_device_target="no-such-device", interval="5m", step="1m", ctx=mock_ctx
+            )
 
         data = exc_info.value.model_dump(mode="json")
         assert data["error"] == "device_not_found"
@@ -186,17 +179,14 @@ class TestToolDeviceVerification:
         mock_prom = AsyncMock()
 
         mcp = FastMCP(name="test")
-        with (
-            patch("mcp_controller.bng.resources.KubernetesClient", return_value=mock_k8s),
-            patch("mcp_controller.bng.tools.KubernetesClient", return_value=mock_k8s),
-            patch("mcp_controller.bng.tools.PrometheusClient", return_value=mock_prom),
-        ):
-            register_bng_resources(mcp, settings)
-            register_bng_tools(mcp, settings)
+        register_bng_resources(mcp, settings, mock_k8s, mock_prom, AsyncMock())
+        register_bng_tools(mcp, settings, mock_k8s, mock_prom, AsyncMock())
 
         tool = mcp._tool_manager._tools["bng_device_unavailability_map"]
         with pytest.raises(ErrorResponse) as exc_info:
-            await tool.fn(device="no-such-device", interval="5m", step="1m", ctx=mock_ctx)
+            await tool.fn(
+                network_device_target="no-such-device", interval="5m", step="1m", ctx=mock_ctx
+            )
 
         data = exc_info.value.model_dump(mode="json")
         assert data["error"] == "device_not_found"
@@ -225,17 +215,12 @@ class TestToolDeviceVerification:
         mock_prom.query_range = AsyncMock(return_value=prom_result)
 
         mcp = FastMCP(name="test")
-        with (
-            patch("mcp_controller.bng.resources.KubernetesClient", return_value=mock_k8s),
-            patch("mcp_controller.bng.tools.KubernetesClient", return_value=mock_k8s),
-            patch("mcp_controller.bng.tools.PrometheusClient", return_value=mock_prom),
-        ):
-            register_bng_resources(mcp, settings)
-            register_bng_tools(mcp, settings)
+        register_bng_resources(mcp, settings, mock_k8s, mock_prom, AsyncMock())
+        register_bng_tools(mcp, settings, mock_k8s, mock_prom, AsyncMock())
 
         tool = mcp._tool_manager._tools["bng_device_cpu_usage"]
         # "bng1" exists in namespace "nok" (fixture data)
-        result = await tool.fn(device="bng1", interval="5m", step="1m", ctx=mock_ctx)
+        result = await tool.fn(network_device_target="bng1", interval="5m", step="1m", ctx=mock_ctx)
 
         data = result.model_dump(mode="json")
         assert "error" not in data

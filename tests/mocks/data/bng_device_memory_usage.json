@@ -1,7 +1,7 @@
 [
   {
     "args": {
-      "device": "clab-sros-bngt-bng1",
+      "network_device_target": "clab-sros-bngt-bng1",
       "interval": "1h",
       "step": "1m",
       "start_time": ""
@@ -279,7 +279,7 @@
   },
   {
     "args": {
-      "device": "clab-sros-bngt-bng2",
+      "network_device_target": "clab-sros-bngt-bng2",
       "interval": "1h",
       "step": "1m",
       "start_time": ""
@@ -557,7 +557,7 @@
   },
   {
     "args": {
-      "device": "clab-sros-bngt-bng3",
+      "network_device_target": "clab-sros-bngt-bng3",
       "interval": "1h",
       "step": "1m",
       "start_time": ""
@@ -570,7 +570,7 @@
   },
   {
     "args": {
-      "device": "clab-sros-bngt-bng2",
+      "network_device_target": "clab-sros-bngt-bng2",
       "interval": "1g",
       "step": "1m",
       "start_time": ""

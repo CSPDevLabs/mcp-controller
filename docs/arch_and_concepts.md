@@ -8,12 +8,12 @@ The design must also support future controllers for other network functions (SeG
 
 ---
 
-## 1. MCP Exposure Pattern: Resources + Resource Templates + Tools + Prompts (Invenstigations Workflows)
+## 1. MCP Exposure Pattern: Resources + Resource Templates + Tools + Prompts (Investigation Workflows)
 
 **Recommended: Option C** — three-tier exposure.
 
 | Layer | Purpose | Example |
-|-------|---------|---------|
+| ------- | --------- | --------- |
 | **Resources** | Orientation & discovery — what this controller is, what it monitors | `bng://manifest`, `bng://targets`, `bng://health/summary` |
 | **Resource Templates** (parameterized) | Data access — fetch metrics/logs/state by device and time range | `bng://metrics/cpu/{source}`, `bng://logs/syslog/{source}`, `bng://state/srrp/{source}` |
 | **Tools** | Intelligence — analysis, correlation, capacity planning | `assess_bng_health`, `analyze_srrp_stability`, `forecast_capacity`, `correlate_events`, `compare_bng_pair` |
@@ -21,24 +21,23 @@ The design must also support future controllers for other network functions (SeG
 
 ---
 
-## 2. Static Resources (7)
+## 2. Static Resources (8)
 
 | URI | Description | Implemented |
-|-----|-------------|:-----------:|
+| ----- | ------------- | :-----------: |
 | `bng://manifest` | Controller manifest: capabilities, version, dependencies | Yes |
+| `bng://namespaces` | All Kubernetes namespaces visible to the controller — useful for discovering where BNG target CRs may live | Yes |
 | `bng://targets` | All monitored BNG targets (devices and hosts) — name, address, hostname, kind, namespace | Yes |
 | `bng://targets/devices` | All `NetworkDeviceTarget` CRs with full spec and status | Yes |
 | `bng://targets/hosts` | All `NetworkHostTarget` CRs with full spec and status | Yes |
-| `bng://health/summary` | Real-time overall BNG health (aggregated from all metrics) | No |
-| `bng://sme/threshold_policies` | Threshold policies (configurable) for BNG health | No |
-| `bng://sme/correlation_rules` | Correlation rules (configurable) for BNG health | No |
-| `bng://sme/alerts` | Active alerts (configurable) for BNG health, ideally it must configure necessary alerts in Prometheus Alertmanager | No |
-| `bng://sme/recommended_actions` | Recommended actions (configurable) for BNG health, not sure about this one | No |
+| `bng://health/summary` | Real-time overall BNG health (exposed as the `bng_health_summary` tool instead) | No |
+| `bng://alerts/configured` | Currently configured `PrometheusRule` objects across namespaces | Yes |
+| `bng://metrics/available` | Metric names available in the Prometheus instance — the authoritative catalogue for writing PromQL, separating device telemetry from rule-generated (`ALERTS`) and scrape meta metrics | Yes |
 
-## 3. Resource Templates (10)
+## 3. Resource Templates (11)
 
 | URI Template | Description | Implemented |
-|---|---|:-----------:|
+| --- | --- | :-----------: |
 | `bng://targets/devices/{namespace}` | `NetworkDeviceTarget` CRs filtered by Kubernetes namespace | Yes |
 | `bng://targets/hosts/{namespace}` | `NetworkHostTarget` CRs filtered by Kubernetes namespace | Yes |
 | `bng://metrics/cpu/{source}` | CPU usage (sample_period=60) | No |
@@ -49,15 +48,31 @@ The design must also support future controllers for other network functions (SeG
 | `bng://metrics/traffic/{source}` | Port in/out octets and errors (rate-converted) | No |
 | `bng://logs/syslog/{source}` | Recent syslog events from Loki | No |
 | `bng://state/srrp/{source}` | SRRP oper-state changes from gNMI (gnmic-state job) | No |
+| `bng://alerts/configured/{namespace}` | Currently configured `PrometheusRule` objects filtered by Kubernetes namespace | Yes |
 
-## 4. Tools (8)
+## 4. Tools (24)
 
 | Tool | Input | What it does | Implemented |
-|------|-------|--------------|:-----------:|
+| ------ | ------- | -------------- | :-----------: |
 | `bng_targets_by_label` | `{label_selector: str}` | Return BNG targets filtered by a K8s label selector, e.g. `role=bng` or `env=prod,role=bng` | Yes |
 | `read_bng_manifest` | — | Return the full BNG controller manifest (identity, capabilities, dependencies, data sources). Entry point for LLM discovery | Yes |
 | `discover_bng_capabilities` | — | Discover all BNG capabilities grouped by kind (`resource`, `resource_template`, `tool`, `prompt`) with descriptions and tags | Yes |
 | `read_bng_resource` | `{uri: str}` | Read any registered BNG resource by its `bng://` URI. Delegates to the server's resource registry — new resources are accessible automatically | Yes |
+| `bng_health_summary` | — | Real-time overall BNG health aggregated across all monitored devices from CPU usage, memory utilisation, and device availability, with worst-case status | Yes |
+| `bng_device_unavailability_map` | `{network_device_target: str, interval: str, step: str, start_time?: str}` | Check whether a BNG device was unreachable during a time window using `absent_over_time()` on CPU telemetry | Yes |
+| `bng_device_cpu_usage` | `{network_device_target: str, interval: str, step: str, start_time?: str}` | CPU usage time series for a BNG device over a time window with summary statistics (`avg`, `min`, `max`) and quantiles (`p80`, `p95`, `p98`) | Yes |
+| `bng_get_device_metric` | `{network_device_target: str, metric: str, interval: str, step: str, start_time?: str}` | Range query on any metric from `device_metrics` in `bng://metrics/available`, filtered by the device `source` label. Returns per-series stats (count, avg, min, max, last) plus the raw matrix; names outside the list are rejected with `unknown_metric` | Yes |
+| `bng_device_memory_usage` | `{network_device_target: str, interval: str, step: str, start_time?: str}` | Memory utilisation (%) time series for a BNG device over a time window with summary statistics (`avg`, `min`, `max`) and quantiles (`p80`, `p95`, `p98`) | Yes |
+| `bng_device_hosts_stats` | `{network_device_target: str}` | Peak and current IPv4/IPv6 subscriber host counts for a BNG device using instant queries | Yes |
+| `ppp_sessions_total_established` | `{network_device_target: str, interval: str, step: str, start_time?: str}` | Established PPP sessions (`sessions_counter="ppp-sessions-total-established"`) with current count and min/max over the window | Yes |
+| `sap_instances_allocated` | `{network_device_target: str, interval: str, step: str, card?: int, mda?: int, start_time?: str}` | SAP instances allocated per `(card, mda)` with current count and min/max over the window | Yes |
+| `ingress_policers_allocated` | `{network_device_target: str, interval: str, step: str, card?: int, fp?: int, start_time?: str}` | Ingress policer allocation per `(card, fp)` — allocated/total counts and current/min/max utilisation (%) | Yes |
+| `egress_policers_allocated` | `{network_device_target: str, interval: str, step: str, card?: int, fp?: int, start_time?: str}` | Egress policer allocation per `(card, fp)` — allocated/total counts and current/min/max utilisation (%) | Yes |
+| `ingress_queues_allocated` | `{network_device_target: str, interval: str, step: str, card?: int, fp?: int, start_time?: str}` | Ingress queue allocation per `(card, fp)` — allocated/total counts and current/min/max utilisation (%) | Yes |
+| `egress_queues_allocated` | `{network_device_target: str, interval: str, step: str, card?: int, fp?: int, start_time?: str}` | Egress queue allocation per `(card, fp)` — allocated/total counts and current/min/max utilisation (%) | Yes |
+| `subscriber_next_hop_entries_allocated` | `{network_device_target: str, interval: str, step: str, start_time?: str}` | Device-wide subscriber next-hop entry allocation — allocated/total counts and current/min/max utilisation (%) | Yes |
+| `create_prometheus_alert_rule` | `{manifest: str}` | Create or replace a `PrometheusRule` object holding alerting rules, evaluated by the `Prometheus` instance whose `ruleSelector` matches its labels. Recording rules are rejected; gated by `alerts_write_enabled` (default off) and by the installed prometheus-operator version (0.89.x to 0.94.x, see [Operator compatibility](feat/alerts_and_prom_operator/prometheus_rules.md#operator-compatibility)) | Yes |
+| `delete_prometheus_alert_rule` | `{name: str, namespace?: str}` | Delete a whole `PrometheusRule` object by name; `namespace` defaults to the controller namespace. Behind the same checks as `create_prometheus_alert_rule`: `alerts_write_enabled`, the operator version range, and refusal of objects that hold recording rules or are Flux-managed (see [Delete contract](feat/alerts_and_prom_operator/prometheus_rules.md#delete-contract)) | Yes |
 | `assess_bng_health` | `{source?: str}` | Full health assessment across all metric categories. Returns per-category green/yellow/red status, active alerts, recommended actions | No |
 | `analyze_srrp_stability` | `{source: str, range?: str}` | SRRP redundancy analysis: flap frequency, adv error trends, correlation with CPU/memory. Returns stability score + failover risk | No |
 | `forecast_capacity` | `{source: str, category: str}` | Capacity trend for policers/queues/SAP/next-hops. Linear regression to project exhaustion timeline | No |
@@ -99,14 +114,17 @@ Tags are defined as `StrEnum`s in `core/tags.py` and split by scope:
 from enum import StrEnum
 
 class CapabilityTag(StrEnum):
-    """Tags for individual MCP capabilities (resources, tools, prompts)."""
+    """Tags for classifying MCP capabilities."""
     MANIFEST = "manifest"
     DISCOVERY = "discovery"
     TARGETS = "targets"
-    HEALTH = "health"
+    OBSERVABILITY = "observability"
     STATUS = "status"
     METRICS = "metrics"
     LOGS = "logs"
+    RESOURCES = "resources"
+    SUBSCRIBER_MGMT = "subscriber-mgmt"
+    ALERTS = "alerts"
 
 class ControllerTag(StrEnum):
     """Tags for classifying MCP controllers by NF domain."""
@@ -183,7 +201,7 @@ from mcp_controller.core.tags import CapabilityTag, ControllerTag
 
 BNG_MANIFEST = ControllerManifest(
     controller_id=ControllerId.BNG,
-    version="0.1.0",
+    version="1.1.0",
     display_name="Nokia BNG Observability MCP Controller",
     network_function="bng",
     description="Intelligent MCP controller for Nokia SROS BNG state and availability.",
@@ -195,10 +213,10 @@ BNG_MANIFEST = ControllerManifest(
             tags=[CapabilityTag.MANIFEST, CapabilityTag.DISCOVERY],
         ),
         ControllerCapability(
-            name="bng://health/summary",
-            kind="resource",
+            name="bng_health_summary",
+            kind="tool",
             description="Real-time overall BNG health status",
-            tags=[CapabilityTag.HEALTH, CapabilityTag.STATUS],
+            tags=[CapabilityTag.OBSERVABILITY, CapabilityTag.STATUS],
         ),
     ],
     data_sources=[DataSource.PROMETHEUS, DataSource.LOKI, DataSource.KUBERNETES],
@@ -258,6 +276,9 @@ MCP Prompts guide the LLM through structured diagnostic workflows using resource
 
 | Prompt | Arguments | What it provides |
 | ------ | --------- | ---------------- |
+| `bng-overview` | — | Session bootstrap workflow — returns the BNG controller manifest and grouped capability summary so the LLM knows what resources, tools, and prompts are available. **Implemented.** |
+| `bng-add-alert-rule` | `objective: str` | Authoring workflow for a new alerting `PrometheusRule` — assembles the live CRD `spec` schema, the Prometheus instance in the controller's configured namespace (required labels, namespace scope, evaluation interval), a PromQL cheat sheet, and the canonical worked example, then instructs the LLM to call `create_prometheus_alert_rule`. Refused with `unsupported_operator_version` outside prometheus-operator 0.89.x to 0.94.x. **Implemented.** |
+| `bng-get-alert-rules` | `namespace: str = ""` | Review workflow — points the LLM at `bng://alerts/configured` (or the namespaced URI) and explains how to tell rules that are actively evaluated from ones that are deployed but inert due to a label/namespace mismatch. **Implemented.** |
 | `investigate_bng_issue` | `source: str, symptom: str` | Structured troubleshooting workflow: "You are a Nokia BNG SME. Investigate {symptom} on {source}. Start by reading `bng://health/summary`, then check CPU/memory, SRRP state, syslog events. Use `correlate_events` to find root cause." |
 | `check_redundancy` | `source: str` | SRRP redundancy diagnostic: "Analyze SRRP state for {source}. Read `bng://metrics/srrp/{source}` and `bng://logs/srrp-events/{source}`. Check for flapping, adv errors, asymmetric roles. Use `analyze_srrp_stability` and `compare_bng_pair`." |
 | `capacity_review` | `source: str` | Resource capacity assessment: "Review capacity for {source}. Check FP policers, queues, SAP instances, next-hop entries via `bng://metrics/resources/{source}`. Flag anything >70%. Use `forecast_capacity` for trend projections." |
@@ -267,13 +288,15 @@ Prompts live in `bng/prompts.py` and are registered on the MCP server alongside 
 
 ---
 
-## 7. BNG SME Intelligence (`sme.py`)
+## 7. BNG SME Intelligence
+
+Implemented health-summary thresholds (`_CPU_*_PCT`, `_MEM_*_PCT`) live in `bng/tools.py`:
 
 ### Threshold Policies
 
 | Metric | Green | Yellow | Red | Context |
-|--------|-------|--------|-----|---------|
-| CPU usage | 0-60% | 60-80% | 80-100% | >80% can delay SRRP adverts and subscriber auth |
+| -------- | ------- | -------- | ----- | --------- |
+| CPU usage | 0-70% | 70-80% | 80-100% | >80% can delay SRRP adverts and subscriber auth |
 | Memory | 0-70% | 70-85% | 85-100% | Exhaustion blocks session establishment |
 | SRRP flap rate | 0-1/hr | 1-5/hr | >5/hr | Flapping causes subscriber micro-interruptions |
 | FP policer util | 0-70% | 70-90% | 90-100% | Exhaustion prevents new subscriber QoS instantiation |
@@ -297,7 +320,7 @@ every resource, tool, and completion handler.  In normal mode the decorator is a
 **no-op** — the unwrapped function is returned directly with zero runtime overhead.
 
 | Mode | Flag / env var | Behaviour |
-|------|----------------|-----------|
+| ------ | ---------------- | ----------- |
 | Normal | — | Decorator is a no-op; real backends are called |
 | Record | `--mock-data-record` / `MCP_MOCK_DATA_RECORD=true` | Calls real backend, saves args + result to `tests/mocks/data/<handler>.json` |
 | Replay | `--mock` / `MCP_MOCK=true` | Returns pre-recorded response; handler body never executes, no backend connections |
@@ -311,7 +334,7 @@ recorded call:
 [
   {
     "args": {
-      "device": "nok-bng/clab-sros-bngt-bng1",
+      "network_device_target": "nok-bng/clab-sros-bngt-bng1",
       "interval": "1h",
       "step": "60s",
       "start_time": ""
@@ -357,6 +380,7 @@ uv run pytest
 
 # Start HTTP server
 ./uv-run.sh
+```
 
 Note URL and open your browser.
 
@@ -380,7 +404,22 @@ Received POST message for sessionId 46979d02-c1f0-437e-b226-b7fb239d4668
 Received GET message for sessionId 46979d02-c1f0-437e-b226-b7fb239d4668
 ```
 
-## 9. MCP Inspector
+### Logging and write settings
+
+Settings come from `src/mcp_controller/config.py`; each can be set with an
+`MCP_`-prefixed environment variable, a `--config` YAML file, or a CLI flag.
+
+| Setting | Env var / flag | Default | Effect |
+| ------- | -------------- | ------- | ------ |
+| `log_level` | `MCP_LOG_LEVEL` | `INFO` | Level of the root logger. |
+| `log_color` | `MCP_LOG_COLOR`, `--log-color` | `false` | When `true` and stdout is an interactive terminal, JSON records are printed in colour. Redirected output (containers, Kubernetes pods) stays plain JSON either way. `uv-run.sh` passes `--log-color`; `entrypoint.sh` does not. |
+| `alerts_write_enabled` | `MCP_ALERTS_WRITE_ENABLED`, `--alerts-write-enabled` | `false` | Enables `create_prometheus_alert_rule` and `delete_prometheus_alert_rule`; otherwise both return `write_disabled`. Read resources and prompts work either way. The `Dockerfile` sets `false`; `docker-compose.yml` and `k8s/kpt/configmap.yaml` set `true`. |
+
+Log records are JSON, written to stdout by a single handler on the root
+logger, so application, MCP SDK and httpx records share one format. uvicorn
+access lines are printed by uvicorn's own handler.
+
+## 10. MCP Inspector
 
 The MCP Inspector is the official tool for testing MCP servers. It provides a web UI to browse resources, call tools, test prompts, and inspect protocol messages.
 
@@ -388,7 +427,7 @@ The MCP Inspector is the official tool for testing MCP servers. It provides a we
 npx --yes @modelcontextprotocol/inspector@latest
 ```
 
-## 10. LLM Client Bootstrap Flow
+## 11. LLM Client Bootstrap Flow
 
 When an MCP client connects to this controller, the LLM obtains controller knowledge through a specific sequence. Understanding this flow is important for writing effective tool descriptions and `instructions` text — resources alone are not visible to the LLM, so the manifest must be reachable via a tool or prompt.
 
@@ -413,7 +452,27 @@ Both are declared in `BNG_MANIFEST` so they appear in capability discovery.
 
 ---
 
-## 11. Future Considerations
+## 12. Future Considerations
 
 - MCP client may be able to generate appropriate UI for the user based on the received LLM reply / requested tools to use.
-- UI elements are driven by pydamtic models and schemas.
+- UI elements are driven by Pydantic models and schemas.
+
+### Deferred from Prometheus Alert Rules
+
+See [docs/feat/alerts_and_prom_operator/prometheus_rules.md](feat/alerts_and_prom_operator/prometheus_rules.md) for the full design.
+
+- **Live PromQL validation** — `expr` is not evaluated against Prometheus before
+  apply; only the CRD schema (via dry-run) is checked. (`PrometheusHTTPError`
+  now exposes `error_type` and Prometheus' own error text, so the client-side
+  plumbing is ready when this check is added.)
+- **GitOps write path** — the tool writes directly to the API server; emitting
+  a reviewed manifest or opening a Gitea pull request so Flux applies it is a
+  possible safer alternative for production, not implemented.
+- **Readiness probe integration** — `kubernetes_unreachable` errors are
+  reported per-call but do not yet flip the server's readiness state.
+- **`scripts/gen_k8s_types.py` seed support** — `PrometheusRule` and
+  `Prometheus` are hand-maintained in `core/prometheus_operator_types.py`
+  (outside the generated `core/k8s_types.py`, so regeneration cannot erase
+  them) and accessed through `PrometheusOperatorClient` in
+  `core/prometheus_operator_client.py`, which wraps `KubernetesClient`.
+  Generating them from the live CRD is a separate follow-up PR.

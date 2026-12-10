@@ -29,7 +29,7 @@ Source-label note: for a kept device the tool resolves the Prometheus
 
 import hashlib
 import re
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -204,11 +204,7 @@ def _register(mock_k8s: AsyncMock, mock_prom: AsyncMock):
 
     settings = Settings(k8s_namespace=TEST_NAMESPACE)
     mcp = FastMCP(name="test")
-    with (
-        patch("mcp_controller.bng.tools.KubernetesClient", return_value=mock_k8s),
-        patch("mcp_controller.bng.tools.PrometheusClient", return_value=mock_prom),
-    ):
-        register_bng_tools(mcp, settings)
+    register_bng_tools(mcp, settings, mock_k8s, mock_prom, AsyncMock())
     return mcp._tool_manager._tools[TOOL_NAME]
 
 

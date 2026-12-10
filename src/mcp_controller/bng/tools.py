@@ -1,29 +1,40 @@
 """BNG MCP Tool definitions."""
 
+import copy
 import logging
 import sys
 from datetime import datetime, timezone
 
+import yaml
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ResourceError
 from mcp.server.fastmcp.server import Context
+from mcp.types import ToolAnnotations
+from pydantic import ValidationError
 
 from mcp_controller.bng.common import (
     _raise_k8s_error,
     _target_summary,
     compute_sample_stats,
+    compute_series_stats,
     execute_instant_query,
     execute_range_query,
     prepare_device,
+    require_supported_operator_version,
     resolve_query_window,
+    rule_matches_any_prometheus,
+    verify_device_metric,
 )
 from mcp_controller.bng.resources import BNG_MANIFEST
 from mcp_controller.bng.types import (
+    AlertRuleApplyResult,
+    AlertRuleDeleteResult,
     BngHealthSummary,
     DeviceCpuUsageResult,
     DeviceHealth,
     DeviceHostsStatsResult,
     DeviceMemoryUsageResult,
+    DeviceMetricResult,
     DeviceUnavailabilityResult,
     HealthStatus,
     PolicerDirection,
@@ -38,6 +49,7 @@ from mcp_controller.bng.types import (
     SubscriberNextHopEntriesResult,
     TargetSummary,
 )
+from mcp_controller.core.prometheus_operator_types import PrometheusRule
 from mcp_controller.core.types import ErrorResponse, MetricResult
 from mcp_controller.core.registry import ControllerManifest
 from mcp_controller.config import Settings
@@ -45,11 +57,13 @@ from mcp_controller.core.mock import mock_intercept
 from mcp_controller.core.kubernetes_client import (
     KubernetesClient,
     KubernetesClientError,
+    KubernetesFluxManagedError,
 )
 from mcp_controller.core.prometheus_client import (
     PrometheusClient,
     PrometheusClientError,
 )
+from mcp_controller.core.prometheus_operator_client import PrometheusOperatorClient
 
 logger = logging.getLogger(__name__)
 
@@ -182,21 +196,25 @@ async def _assess_device_health(prom: PrometheusClient, source: str) -> DeviceHe
     )
 
 
-def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
+def register_bng_tools(
+    mcp: FastMCP,
+    settings: Settings,
+    k8s: KubernetesClient,
+    prom: PrometheusClient,
+    prom_op: PrometheusOperatorClient,
+) -> None:
     """Register BNG tools on the MCP server.
 
     Args:
         mcp:      The FastMCP server instance.
         settings: Application settings (provides `k8s_namespace`).
+        k8s:      Kubernetes client.
+        prom:     Prometheus client.
+        prom_op:  Prometheus Operator client.
 
     Returns:
         None
     """
-    k8s = KubernetesClient(namespace=settings.k8s_namespace)
-    prom = PrometheusClient(
-        base_url=settings.prometheus_url,
-        verify=not settings.tls_skip_verify,
-    )
 
     @mcp.tool()
     @mock_intercept(settings)
@@ -332,6 +350,290 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
                 uri=uri,
             ) from exc
 
+    @mcp.tool(
+        annotations=ToolAnnotations(
+            title="Create or replace a Prometheus alert rule",
+            readOnlyHint=False,
+            idempotentHint=True,
+        )
+    )
+    @mock_intercept(settings)
+    async def create_prometheus_alert_rule(manifest: str, ctx: Context) -> AlertRuleApplyResult:
+        """Create or replace an alerting `PrometheusRule` object in Kubernetes.
+
+        Accepts a full `PrometheusRule` manifest as a YAML or JSON string,
+        validates it, and applies it to the cluster. Alerting rules only —
+        any rule using `record` instead of `alert` is rejected. Call the
+        `bng-add-alert-rule` prompt first for schema, selector, and PromQL
+        guidance, and a complete worked example.
+
+        Validation runs in order and stops at the first failure:
+
+        1. Writes must be enabled (`Settings.alerts_write_enabled`) —
+           otherwise `write_disabled`.
+        2. The installed prometheus-operator (the `operator.prometheus.io/version`
+           annotation on the PrometheusRule CRD) must be within the supported
+           range, 0.89.x to 0.94.x — otherwise `unsupported_operator_version`,
+           also raised when the annotation is missing or unparseable.
+        3. `manifest` must parse as YAML/JSON with `apiVersion` and
+           `kind: PrometheusRule`, and validate against the `PrometheusRule`
+           model — otherwise `invalid_manifest`.
+        4. No rule may use `record` — otherwise `recording_rule_rejected`.
+        5. A missing `metadata.namespace` defaults to `Settings.k8s_namespace`.
+        6. A dry-run create validates the manifest against the live API
+           server (`fieldValidation=Strict`). The manifest is sent exactly
+           as written (only `metadata.namespace` is set and server-managed
+           metadata is stripped), so a typo or unknown field anywhere in
+           `spec` or `metadata` is rejected as `bad_request` before anything
+           is written.
+        7. If an object with the same name already exists and carries
+           Flux-managed labels (`kustomize.toolkit.fluxcd.io/*`), the write
+           is refused with `flux_managed_conflict`. Otherwise the object is
+           created, or deleted and recreated to replace an existing
+           non-Flux object.
+
+        Labels are applied exactly as given — a missing label required by a
+        `Prometheus` `ruleSelector` (e.g. `role: alert-rules`) is never
+        auto-injected; a warning is returned instead so the caller can fix
+        the manifest.
+
+        Args:
+            manifest: Full `PrometheusRule` manifest as a YAML or JSON string.
+            ctx: MCP request context.
+
+        Returns:
+            `AlertRuleApplyResult` with the applied name/namespace/labels,
+            rule-group summary, whether any `Prometheus` instance's
+            `ruleSelector` matches, and any warnings.
+
+        Raises:
+            ErrorResponse: `write_disabled`, `unsupported_operator_version`,
+                `invalid_manifest`, `recording_rule_rejected`,
+                `flux_managed_conflict`, or any Kubernetes API error.
+        """
+        logger.info(
+            "create_prometheus_alert_rule: alerts_write_enabled=%s",
+            settings.alerts_write_enabled,
+        )
+
+        if not settings.alerts_write_enabled:
+            detail = (
+                "Alert rule writes are disabled. Set alerts_write_enabled "
+                "(MCP_ALERTS_WRITE_ENABLED=true) to enable this tool."
+            )
+            logger.error("create_prometheus_alert_rule: write_disabled — %s", detail)
+            await ctx.error("create_prometheus_alert_rule: writes are disabled")
+            raise ErrorResponse(error="write_disabled", detail=detail)
+
+        await require_supported_operator_version(prom_op, ctx)
+
+        try:
+            parsed = yaml.safe_load(manifest)
+        except yaml.YAMLError as exc:
+            detail = f"Could not parse manifest as YAML/JSON: {exc}"
+            logger.error("create_prometheus_alert_rule: invalid_manifest — %s", detail)
+            raise ErrorResponse(error="invalid_manifest", detail=detail) from exc
+
+        if not isinstance(parsed, dict):
+            detail = f"Manifest must be a YAML/JSON object, got {type(parsed).__name__}"
+            logger.error("create_prometheus_alert_rule: invalid_manifest — %s", detail)
+            raise ErrorResponse(error="invalid_manifest", detail=detail)
+        if parsed.get("kind") != "PrometheusRule":
+            detail = f"Expected kind 'PrometheusRule', got {parsed.get('kind')!r}"
+            logger.error("create_prometheus_alert_rule: invalid_manifest — %s", detail)
+            raise ErrorResponse(error="invalid_manifest", detail=detail)
+        if not parsed.get("apiVersion"):
+            detail = "Manifest is missing 'apiVersion'"
+            logger.error("create_prometheus_alert_rule: invalid_manifest — %s", detail)
+            raise ErrorResponse(error="invalid_manifest", detail=detail)
+
+        try:
+            rule = PrometheusRule.model_validate(parsed)
+        except ValidationError as exc:
+            detail = f"PrometheusRule manifest failed validation: {exc}"
+            logger.error("create_prometheus_alert_rule: invalid_manifest — %s", detail)
+            raise ErrorResponse(error="invalid_manifest", detail=detail) from exc
+
+        groups = rule.spec.groups if rule.spec else []
+        recording_rules = [r.record for g in groups for r in g.rules if r.record]
+        if recording_rules:
+            detail = f"Recording rules are not supported (alerting only): {recording_rules}"
+            logger.error("create_prometheus_alert_rule: recording_rule_rejected — %s", detail)
+            raise ErrorResponse(error="recording_rule_rejected", detail=detail)
+
+        name = rule.metadata.name if rule.metadata else None
+        if not name:
+            detail = "metadata.name is required"
+            logger.error("create_prometheus_alert_rule: invalid_manifest — %s", detail)
+            raise ErrorResponse(error="invalid_manifest", detail=detail)
+        namespace = (
+            rule.metadata.namespace if rule.metadata and rule.metadata.namespace else ""
+        ) or settings.k8s_namespace
+        labels = rule.metadata.labels if rule.metadata and rule.metadata.labels else {}
+
+        # Send the caller's manifest, not a re-dump of `rule`: the models drop
+        # keys they don't declare (always in `ObjectMeta`), and the strict
+        # dry-run must see those keys to reject typos and unknown fields.
+        body = copy.deepcopy(parsed)
+        metadata = body.setdefault("metadata", {})
+        metadata["namespace"] = namespace
+        for key in ("uid", "resourceVersion", "creationTimestamp", "managedFields"):
+            metadata.pop(key, None)
+
+        await ctx.info(f"Validating PrometheusRule '{namespace}/{name}' (dry-run)")
+        try:
+            await prom_op.dry_run_create_prometheus_rule(body, namespace=namespace)
+        except KubernetesClientError as exc:
+            await _raise_k8s_error("create_prometheus_alert_rule", exc, ctx)
+
+        await ctx.info(f"Applying PrometheusRule '{namespace}/{name}'")
+        try:
+            await prom_op.apply_prometheus_rule(body, namespace=namespace)
+        except KubernetesFluxManagedError as exc:
+            logger.error("create_prometheus_alert_rule: flux_managed_conflict — %s", exc)
+            await ctx.error(str(exc))
+            raise ErrorResponse(error="flux_managed_conflict", detail=str(exc)) from exc
+        except KubernetesClientError as exc:
+            await _raise_k8s_error("create_prometheus_alert_rule", exc, ctx)
+
+        warnings: list[str] = []
+        matches = False
+        try:
+            prometheuses = await prom_op.list_prometheuses(namespace=settings.k8s_namespace)
+        except KubernetesClientError as exc:
+            logger.warning(
+                "create_prometheus_alert_rule: could not check ruleSelector match: %s", exc
+            )
+            warnings.append(
+                f"Could not verify whether any Prometheus instance selects this rule: {exc}"
+            )
+        else:
+            matches = rule_matches_any_prometheus(labels, namespace, prometheuses)
+            if not matches:
+                warnings.append(
+                    f"The Prometheus in `{settings.k8s_namespace}` does not select this "
+                    "object's labels and namespace — the rule was created but will not "
+                    "be evaluated until labels or namespace are fixed."
+                )
+
+        return AlertRuleApplyResult(
+            name=name,
+            namespace=namespace,
+            labels=labels,
+            groups=[g.name for g in groups],
+            rules_applied=sum(len(g.rules) for g in groups),
+            matches_rule_selector=matches,
+            warnings=warnings,
+        )
+
+    @mcp.tool(
+        annotations=ToolAnnotations(
+            title="Delete a Prometheus alert rule",
+            readOnlyHint=False,
+            destructiveHint=True,
+            idempotentHint=False,
+        )
+    )
+    @mock_intercept(settings)
+    async def delete_prometheus_alert_rule(
+        name: str, ctx: Context, namespace: str = ""
+    ) -> AlertRuleDeleteResult:
+        """Delete a whole alerting `PrometheusRule` object from Kubernetes.
+
+        Removes the object and every rule group in it. To change single
+        rules, use `create_prometheus_alert_rule` with the full updated
+        manifest instead.
+
+        Checks run in order and stop at the first failure:
+
+        1. Writes must be enabled (`Settings.alerts_write_enabled`) —
+           otherwise `write_disabled`.
+        2. The installed prometheus-operator must be within the supported
+           range, 0.89.x to 0.94.x — otherwise `unsupported_operator_version`,
+           also raised when the version annotation is missing or unparseable.
+        3. `name` must not be empty — otherwise `invalid_name`.
+        4. The object is read; a missing object gives `not_found`.
+        5. No rule in the object may use `record` — otherwise
+           `recording_rule_rejected`. Recording rules are not managed by
+           this feature, so objects holding them are left alone.
+        6. An object with Flux-managed labels (`kustomize.toolkit.fluxcd.io/*`)
+           is refused with `flux_managed_conflict`. Otherwise it is deleted.
+
+        Args:
+            name: `metadata.name` of the `PrometheusRule` to delete.
+            ctx: MCP request context.
+            namespace: Namespace of the object; empty (default) means
+                `Settings.k8s_namespace`.
+
+        Returns:
+            `AlertRuleDeleteResult` with the deleted name/namespace/labels and
+            a summary of the rule groups it held.
+
+        Raises:
+            ErrorResponse: `write_disabled`, `unsupported_operator_version`,
+                `invalid_name`, `recording_rule_rejected`,
+                `flux_managed_conflict`, or any Kubernetes API error
+                (e.g. `not_found`, `permission_denied`).
+        """
+        namespace = namespace or settings.k8s_namespace
+        logger.info(
+            "delete_prometheus_alert_rule: %s/%s, alerts_write_enabled=%s",
+            namespace,
+            name,
+            settings.alerts_write_enabled,
+        )
+
+        if not settings.alerts_write_enabled:
+            detail = (
+                "Alert rule writes are disabled. Set alerts_write_enabled "
+                "(MCP_ALERTS_WRITE_ENABLED=true) to enable this tool."
+            )
+            logger.error("delete_prometheus_alert_rule: write_disabled — %s", detail)
+            await ctx.error("delete_prometheus_alert_rule: writes are disabled")
+            raise ErrorResponse(error="write_disabled", detail=detail)
+
+        await require_supported_operator_version(prom_op, ctx)
+
+        if not name.strip():
+            detail = "name is required"
+            logger.error("delete_prometheus_alert_rule: invalid_name — %s", detail)
+            raise ErrorResponse(error="invalid_name", detail=detail)
+
+        try:
+            rule = await prom_op.get_prometheus_rule(name, namespace=namespace)
+        except KubernetesClientError as exc:
+            await _raise_k8s_error("delete_prometheus_alert_rule", exc, ctx)
+
+        groups = rule.spec.groups if rule.spec else []
+        recording_rules = [r.record for g in groups for r in g.rules if r.record]
+        if recording_rules:
+            detail = (
+                f"PrometheusRule '{namespace}/{name}' contains recording rules "
+                f"{recording_rules}; only alerting rule objects can be deleted"
+            )
+            logger.error("delete_prometheus_alert_rule: recording_rule_rejected — %s", detail)
+            raise ErrorResponse(error="recording_rule_rejected", detail=detail)
+
+        await ctx.info(f"Deleting PrometheusRule '{namespace}/{name}'")
+        try:
+            deleted = await prom_op.delete_prometheus_rule(name, namespace=namespace)
+        except KubernetesFluxManagedError as exc:
+            logger.error("delete_prometheus_alert_rule: flux_managed_conflict — %s", exc)
+            await ctx.error(str(exc))
+            raise ErrorResponse(error="flux_managed_conflict", detail=str(exc)) from exc
+        except KubernetesClientError as exc:
+            await _raise_k8s_error("delete_prometheus_alert_rule", exc, ctx)
+
+        deleted_groups = deleted.spec.groups if deleted.spec else []
+        labels = deleted.metadata.labels if deleted.metadata and deleted.metadata.labels else {}
+        return AlertRuleDeleteResult(
+            name=name,
+            namespace=namespace,
+            labels=labels,
+            groups=[g.name for g in deleted_groups],
+            rules_deleted=sum(len(g.rules) for g in deleted_groups),
+        )
+
     @mcp.tool()
     @mock_intercept(settings)
     async def bng_health_summary(ctx: Context) -> BngHealthSummary:
@@ -405,7 +707,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
     @mcp.tool()
     @mock_intercept(settings)
     async def bng_device_unavailability_map(
-        device: str, interval: str, step: str, ctx: Context, start_time: str = ""
+        network_device_target: str, interval: str, step: str, ctx: Context, start_time: str = ""
     ) -> DeviceUnavailabilityResult:
         """Return an availability time series for a BNG device over a window.
 
@@ -414,11 +716,14 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
         each step is `1` (device absent) or `0` (device reporting).
 
         Args:
-            device: Device name, with or without a namespace prefix.
-                Both `"clab-sros-bngt-bng1"` (resolved via the default
-                namespace) and `"nok-bng/clab-sros-bngt-bng1"` are
-                accepted.  The resolved value is used as the Prometheus
-                `source` label.
+            network_device_target: Required. `metadata.name` of a
+                `NetworkDeviceTarget` (short name `ndt`) from
+                `bng://targets/devices`, optionally prefixed with its
+                `metadata.namespace`. Both `"clab-sros-bngt-bng1"`
+                (resolved via the default namespace) and
+                `"nok-bng/clab-sros-bngt-bng1"` are accepted. Do not pass
+                `spec.hostname` or `spec.address`. The resolved
+                `namespace/name` is used as the Prometheus `source` label.
             interval: Lookback window duration. Accepts Prometheus-style
                 shorthand (`"5m"`, `"1h"`, `"30s"`) and human-friendly
                 forms (`"5min"`, `"2hours"`, `"7days"`, `"1week"`).
@@ -439,7 +744,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
             ErrorResponse: on invalid parameters, device lookup failure,
                 or Prometheus query error.
         """
-        device = await prepare_device(device, settings.k8s_namespace, mcp, ctx)
+        device = await prepare_device(network_device_target, settings.k8s_namespace, mcp, ctx)
         logger.info(
             "bng_device_unavailability_map: device=%s interval=%s step=%s start_time=%s",
             device,
@@ -514,7 +819,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
     @mcp.tool()
     @mock_intercept(settings)
     async def bng_device_cpu_usage(
-        device: str, interval: str, step: str, ctx: Context, start_time: str = ""
+        network_device_target: str, interval: str, step: str, ctx: Context, start_time: str = ""
     ) -> DeviceCpuUsageResult:
         """Return CPU usage time series for a BNG device over a window.
 
@@ -528,11 +833,14 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
         p80, p95, p98 quantiles) and the full raw metric matrix.
 
         Args:
-            device: Device name, with or without a namespace prefix.
-                Both `"clab-sros-bngt-bng1"` (resolved via the default
-                namespace) and `"nok-bng/clab-sros-bngt-bng1"` are
-                accepted.  The resolved value is used as the Prometheus
-                `source` label.
+            network_device_target: Required. `metadata.name` of a
+                `NetworkDeviceTarget` (short name `ndt`) from
+                `bng://targets/devices`, optionally prefixed with its
+                `metadata.namespace`. Both `"clab-sros-bngt-bng1"`
+                (resolved via the default namespace) and
+                `"nok-bng/clab-sros-bngt-bng1"` are accepted. Do not pass
+                `spec.hostname` or `spec.address`. The resolved
+                `namespace/name` is used as the Prometheus `source` label.
             interval: Lookback window duration. Accepts Prometheus-style
                 shorthand (`"5m"`, `"1h"`, `"30s"`) and human-friendly
                 forms (`"5min"`, `"2hours"`, `"7days"`, `"1week"`).
@@ -553,7 +861,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
             ErrorResponse: on invalid parameters, device lookup failure,
                 or Prometheus query error.
         """
-        device = await prepare_device(device, settings.k8s_namespace, mcp, ctx)
+        device = await prepare_device(network_device_target, settings.k8s_namespace, mcp, ctx)
         logger.info(
             "bng_device_cpu_usage: device=%s interval=%s step=%s start_time=%s",
             device,
@@ -589,7 +897,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
         for q in [0.80, 0.95, 0.98]:
             promql_xxq = (
                 f"quantile_over_time({q}, state_system_cpu_summary_usage_cpu_usage"
-                f'{{cpu_sample_period=60,source="{device}"}}'
+                f'{{cpu_sample_period="60",source="{device}"}}'
                 f"[{window.prom_interval}:{window.prom_step}])"
             )
 
@@ -623,10 +931,123 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
             result=result,
         )
 
+    # The parameter is `network_device_target`, not `device`: the remote-devices
+    # MCP relay consumes a `device` argument for its own routing and never forwards it.
+    @mcp.tool(
+        annotations=ToolAnnotations(
+            title="Get a BNG device metric",
+            readOnlyHint=True,
+            destructiveHint=False,
+            idempotentHint=True,
+        )
+    )
+    @mock_intercept(settings)
+    async def bng_get_device_metric(
+        network_device_target: str,
+        metric: str,
+        interval: str,
+        step: str,
+        ctx: Context,
+        start_time: str = "",
+    ) -> DeviceMetricResult:
+        """Return the time series of any device metric for one BNG device over a window.
+
+        Both `network_device_target` and `metric` are required:
+
+        - `network_device_target` is the `metadata.name` of one
+          `NetworkDeviceTarget` listed by the `bng://targets/devices`
+          resource. The tool covers one device per call; to compare
+          several devices, call it once per device.
+        - `metric` must be a name taken from `device_metrics` in the
+          `bng://metrics/available` resource. The tool verifies the name
+          against it and rejects anything else (including `ALERTS`, `up`
+          and `scrape_*`) with `unknown_metric`.
+
+        Executes a range query on `<metric>{source="<namespace>/<name>"}`. A
+        metric often returns several series per device (one per card, port,
+        ...), so summary statistics (count, average, min, max, last) are
+        reported per series, together with the series labels and the raw
+        matrix.
+
+        Args:
+            network_device_target: Required. `metadata.name` of a
+                `NetworkDeviceTarget` (short name `ndt`) from
+                `bng://targets/devices`, optionally prefixed with its
+                `metadata.namespace`. Both `"clab-sros-bngt-bng1"`
+                (resolved via the default namespace) and
+                `"nok-bng/clab-sros-bngt-bng1"` are accepted. Do not pass
+                `spec.hostname` or `spec.address`. The resolved
+                `namespace/name` is used as the Prometheus `source` label.
+            metric: Required. Metric name from `device_metrics` in
+                `bng://metrics/available`, e.g.
+                `"state_card_fp_resource_usage_egress_queues_allocated"`.
+            interval: Lookback window duration. Accepts Prometheus-style
+                shorthand (`"5m"`, `"1h"`, `"30s"`) and human-friendly
+                forms (`"5min"`, `"2hours"`, `"7days"`, `"1week"`).
+                Case-insensitive. Fractional values are supported
+                (e.g. `"1.5h"`).
+            step: Query resolution step, e.g. `"15s"`, `"1m"`.
+            ctx: MCP request context.
+            start_time: Optional ISO 8601 start time with timezone,
+                e.g. `"2026-04-07T12:00:00+00:00"`. When empty the
+                window starts at `now - interval`.
+
+        Returns:
+            `DeviceMetricResult` with `device`, `metric`, `interval`,
+            `step`, `series_count`, per-series `series` stats, and the raw
+            `MetricResult` matrix.
+
+        Raises:
+            ErrorResponse: `device_not_found`, `unknown_metric`,
+                `invalid_interval`, `invalid_step`, `invalid_start_time`,
+                `invalid_query`, or `prometheus_error`.
+        """
+        device = await prepare_device(network_device_target, settings.k8s_namespace, mcp, ctx)
+        logger.info(
+            "bng_get_device_metric: device=%s metric=%s interval=%s step=%s start_time=%s",
+            device,
+            metric,
+            interval,
+            step,
+            start_time or "auto",
+        )
+        try:
+            await verify_device_metric(metric, mcp)
+        except ErrorResponse as exc:
+            logger.error("bng_get_device_metric: %s", exc)
+            await ctx.error(f"bng_get_device_metric: metric {metric!r} rejected")
+            raise
+
+        await ctx.info(f"Querying {metric} for {device} over {interval} @ {step}")
+
+        window = resolve_query_window(interval, step, device, start_time)
+
+        result = await execute_range_query(
+            prom=prom,
+            promql=f'{metric}{{source="{device}"}}',
+            start=window.start_dt.isoformat(),
+            end=window.end_dt.isoformat(),
+            step=window.prom_step,
+            device=device,
+            interval=interval,
+            tool_name=sys._getframe(0).f_code.co_name,
+        )
+
+        series = compute_series_stats(result)
+        return DeviceMetricResult(
+            device=device,
+            metric=metric,
+            interval=interval,
+            step=step,
+            series_count=len(series),
+            series=series,
+            result=result,
+        )
+
     @mcp.tool()
     @mock_intercept(settings)
     async def bng_device_memory_usage(
-        device: str, interval: str, step: str, ctx: Context, start_time: str = ""
+        network_device_target: str, interval: str, step: str, ctx: Context, start_time: str = ""
     ) -> DeviceMemoryUsageResult:
         """Return memory utilization time series for a BNG device over a window.
 
@@ -641,11 +1062,14 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
         p80, p95, p98 quantiles) and the full raw metric matrix.
 
         Args:
-            device: Device name, with or without a namespace prefix.
-                Both `"clab-sros-bngt-bng1"` (resolved via the default
-                namespace) and `"nok-bng/clab-sros-bngt-bng1"` are
-                accepted.  The resolved value is used as the Prometheus
-                `source` label.
+            network_device_target: Required. `metadata.name` of a
+                `NetworkDeviceTarget` (short name `ndt`) from
+                `bng://targets/devices`, optionally prefixed with its
+                `metadata.namespace`. Both `"clab-sros-bngt-bng1"`
+                (resolved via the default namespace) and
+                `"nok-bng/clab-sros-bngt-bng1"` are accepted. Do not pass
+                `spec.hostname` or `spec.address`. The resolved
+                `namespace/name` is used as the Prometheus `source` label.
             interval: Lookback window duration. Accepts Prometheus-style
                 shorthand (`"5m"`, `"1h"`, `"30s"`) and human-friendly
                 forms (`"5min"`, `"2hours"`, `"7days"`, `"1week"`).
@@ -666,7 +1090,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
             ErrorResponse: on invalid parameters, device lookup failure,
                 or Prometheus query error.
         """
-        device = await prepare_device(device, settings.k8s_namespace, mcp, ctx)
+        device = await prepare_device(network_device_target, settings.k8s_namespace, mcp, ctx)
         logger.info(
             "bng_device_memory_usage: device=%s interval=%s step=%s start_time=%s",
             device,
@@ -746,7 +1170,9 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
 
     @mcp.tool()
     @mock_intercept(settings)
-    async def bng_device_hosts_stats(device: str, ctx: Context) -> DeviceHostsStatsResult:
+    async def bng_device_hosts_stats(
+        network_device_target: str, ctx: Context
+    ) -> DeviceHostsStatsResult:
         """Return peak and current IPv4/IPv6 host counts for a BNG device.
 
         Executes four instant queries — peak and current values for
@@ -762,11 +1188,14 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
         - `/state/subscriber-mgmt/statistics/total-hosts[counter=ipv6]`
 
         Args:
-            device: Device name, with or without a namespace prefix.
-                Both `"clab-sros-bngt-bng1"` (resolved via the default
-                namespace) and `"nok-bng/clab-sros-bngt-bng1"` are
-                accepted.  The resolved value is used as the Prometheus
-                `source` label.
+            network_device_target: Required. `metadata.name` of a
+                `NetworkDeviceTarget` (short name `ndt`) from
+                `bng://targets/devices`, optionally prefixed with its
+                `metadata.namespace`. Both `"clab-sros-bngt-bng1"`
+                (resolved via the default namespace) and
+                `"nok-bng/clab-sros-bngt-bng1"` are accepted. Do not pass
+                `spec.hostname` or `spec.address`. The resolved
+                `namespace/name` is used as the Prometheus `source` label.
             ctx: MCP request context.
 
         Returns:
@@ -777,7 +1206,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
             ErrorResponse: on device lookup failure or Prometheus query
                 error.
         """
-        device = await prepare_device(device, settings.k8s_namespace, mcp, ctx)
+        device = await prepare_device(network_device_target, settings.k8s_namespace, mcp, ctx)
         logger.info("bng_device_hosts_stats: device=%s", device)
         await ctx.info(f"Querying host stats for {device}")
 
@@ -826,7 +1255,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
     @mcp.tool()
     @mock_intercept(settings)
     async def sap_instances_allocated(
-        device: str,
+        network_device_target: str,
         interval: str,
         step: str,
         ctx: Context,
@@ -847,11 +1276,14 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
         `/state/card[slot-number=*]/mda[mda-slot=*]/resource-usage/sap-instances/allocated`.
 
         Args:
-            device: Device name, with or without a namespace prefix.
-                Both `"clab-sros-bngt-bng1"` (resolved via the default
-                namespace) and `"nok-bng/clab-sros-bngt-bng1"` are
-                accepted.  The resolved value is used as the Prometheus
-                `source` label.
+            network_device_target: Required. `metadata.name` of a
+                `NetworkDeviceTarget` (short name `ndt`) from
+                `bng://targets/devices`, optionally prefixed with its
+                `metadata.namespace`. Both `"clab-sros-bngt-bng1"`
+                (resolved via the default namespace) and
+                `"nok-bng/clab-sros-bngt-bng1"` are accepted. Do not pass
+                `spec.hostname` or `spec.address`. The resolved
+                `namespace/name` is used as the Prometheus `source` label.
             interval: Lookback window duration. Accepts Prometheus-style
                 shorthand (`"5m"`, `"1h"`) and human-friendly forms
                 (`"5min"`, `"2hours"`, `"7days"`). Case-insensitive.
@@ -877,7 +1309,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
         metric = "state_card_mda_resource_usage_sap_instances_allocated"
         tool_name = sys._getframe(0).f_code.co_name
 
-        device = await prepare_device(device, settings.k8s_namespace, mcp, ctx)
+        device = await prepare_device(network_device_target, settings.k8s_namespace, mcp, ctx)
         logger.info(
             "sap_instances_allocated: device=%s card=%s mda=%s interval=%s step=%s start_time=%s",
             device,
@@ -962,7 +1394,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
     @mcp.tool()
     @mock_intercept(settings)
     async def ppp_sessions_total_established(
-        device: str, interval: str, step: str, ctx: Context, start_time: str = ""
+        network_device_target: str, interval: str, step: str, ctx: Context, start_time: str = ""
     ) -> PppSessionsTotalEstablishedResult:
         """Return established PPP session counts for a BNG device over a window.
 
@@ -976,11 +1408,14 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
         `/state/subscriber-mgmt/statistics/sessions[counter=ppp-sessions-total-established]/current-value`.
 
         Args:
-            device: Device name, with or without a namespace prefix.
-                Both `"clab-sros-bngt-bng1"` (resolved via the default
-                namespace) and `"nok-bng/clab-sros-bngt-bng1"` are
-                accepted.  The resolved value is used as the Prometheus
-                `source` label.
+            network_device_target: Required. `metadata.name` of a
+                `NetworkDeviceTarget` (short name `ndt`) from
+                `bng://targets/devices`, optionally prefixed with its
+                `metadata.namespace`. Both `"clab-sros-bngt-bng1"`
+                (resolved via the default namespace) and
+                `"nok-bng/clab-sros-bngt-bng1"` are accepted. Do not pass
+                `spec.hostname` or `spec.address`. The resolved
+                `namespace/name` is used as the Prometheus `source` label.
             interval: Lookback window duration. Accepts Prometheus-style
                 shorthand (`"5m"`, `"1h"`) and human-friendly forms
                 (`"5min"`, `"2hours"`, `"7days"`). Case-insensitive.
@@ -1003,7 +1438,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
         counter = "ppp-sessions-total-established"
         tool_name = sys._getframe(0).f_code.co_name
 
-        device = await prepare_device(device, settings.k8s_namespace, mcp, ctx)
+        device = await prepare_device(network_device_target, settings.k8s_namespace, mcp, ctx)
         logger.info(
             "ppp_sessions_total_established: device=%s interval=%s step=%s start_time=%s",
             device,
@@ -1231,7 +1666,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
     @mcp.tool()
     @mock_intercept(settings)
     async def ingress_policers_allocated(
-        device: str,
+        network_device_target: str,
         interval: str,
         step: str,
         ctx: Context,
@@ -1256,11 +1691,14 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
         `/state/card[slot-number=*]/fp[fp-number=*]/resource-usage/ingress-policers`.
 
         Args:
-            device: Device name, with or without a namespace prefix.
-                Both `"clab-sros-bngt-bng1"` (resolved via the default
-                namespace) and `"nok-bng/clab-sros-bngt-bng1"` are
-                accepted.  The resolved value is used as the Prometheus
-                `source` label.
+            network_device_target: Required. `metadata.name` of a
+                `NetworkDeviceTarget` (short name `ndt`) from
+                `bng://targets/devices`, optionally prefixed with its
+                `metadata.namespace`. Both `"clab-sros-bngt-bng1"`
+                (resolved via the default namespace) and
+                `"nok-bng/clab-sros-bngt-bng1"` are accepted. Do not pass
+                `spec.hostname` or `spec.address`. The resolved
+                `namespace/name` is used as the Prometheus `source` label.
             interval: Lookback window duration. Accepts Prometheus-style
                 shorthand (`"5m"`, `"1h"`) and human-friendly forms
                 (`"5min"`, `"2hours"`, `"7days"`). Case-insensitive.
@@ -1286,7 +1724,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
         """
         return await _query_policers_allocated(
             direction="ingress",
-            device=device,
+            device=network_device_target,
             interval=interval,
             step=step,
             ctx=ctx,
@@ -1299,7 +1737,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
     @mcp.tool()
     @mock_intercept(settings)
     async def egress_policers_allocated(
-        device: str,
+        network_device_target: str,
         interval: str,
         step: str,
         ctx: Context,
@@ -1324,11 +1762,14 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
         `/state/card[slot-number=*]/fp[fp-number=*]/resource-usage/egress-policers`.
 
         Args:
-            device: Device name, with or without a namespace prefix.
-                Both `"clab-sros-bngt-bng1"` (resolved via the default
-                namespace) and `"nok-bng/clab-sros-bngt-bng1"` are
-                accepted.  The resolved value is used as the Prometheus
-                `source` label.
+            network_device_target: Required. `metadata.name` of a
+                `NetworkDeviceTarget` (short name `ndt`) from
+                `bng://targets/devices`, optionally prefixed with its
+                `metadata.namespace`. Both `"clab-sros-bngt-bng1"`
+                (resolved via the default namespace) and
+                `"nok-bng/clab-sros-bngt-bng1"` are accepted. Do not pass
+                `spec.hostname` or `spec.address`. The resolved
+                `namespace/name` is used as the Prometheus `source` label.
             interval: Lookback window duration. Accepts Prometheus-style
                 shorthand (`"5m"`, `"1h"`) and human-friendly forms
                 (`"5min"`, `"2hours"`, `"7days"`). Case-insensitive.
@@ -1354,7 +1795,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
         """
         return await _query_policers_allocated(
             direction="egress",
-            device=device,
+            device=network_device_target,
             interval=interval,
             step=step,
             ctx=ctx,
@@ -1534,7 +1975,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
     @mcp.tool()
     @mock_intercept(settings)
     async def ingress_queues_allocated(
-        device: str,
+        network_device_target: str,
         interval: str,
         step: str,
         ctx: Context,
@@ -1559,11 +2000,14 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
         `/state/card[slot-number=*]/fp[fp-number=*]/resource-usage/ingress-queues`.
 
         Args:
-            device: Device name, with or without a namespace prefix.
-                Both `"clab-sros-bngt-bng1"` (resolved via the default
-                namespace) and `"nok-bng/clab-sros-bngt-bng1"` are
-                accepted.  The resolved value is used as the Prometheus
-                `source` label.
+            network_device_target: Required. `metadata.name` of a
+                `NetworkDeviceTarget` (short name `ndt`) from
+                `bng://targets/devices`, optionally prefixed with its
+                `metadata.namespace`. Both `"clab-sros-bngt-bng1"`
+                (resolved via the default namespace) and
+                `"nok-bng/clab-sros-bngt-bng1"` are accepted. Do not pass
+                `spec.hostname` or `spec.address`. The resolved
+                `namespace/name` is used as the Prometheus `source` label.
             interval: Lookback window duration. Accepts Prometheus-style
                 shorthand (`"5m"`, `"1h"`) and human-friendly forms
                 (`"5min"`, `"2hours"`, `"7days"`). Case-insensitive.
@@ -1589,7 +2033,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
         """
         return await _query_queues_allocated(
             direction="ingress",
-            device=device,
+            device=network_device_target,
             interval=interval,
             step=step,
             ctx=ctx,
@@ -1602,7 +2046,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
     @mcp.tool()
     @mock_intercept(settings)
     async def egress_queues_allocated(
-        device: str,
+        network_device_target: str,
         interval: str,
         step: str,
         ctx: Context,
@@ -1627,11 +2071,14 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
         `/state/card[slot-number=*]/fp[fp-number=*]/resource-usage/egress-queues`.
 
         Args:
-            device: Device name, with or without a namespace prefix.
-                Both `"clab-sros-bngt-bng1"` (resolved via the default
-                namespace) and `"nok-bng/clab-sros-bngt-bng1"` are
-                accepted.  The resolved value is used as the Prometheus
-                `source` label.
+            network_device_target: Required. `metadata.name` of a
+                `NetworkDeviceTarget` (short name `ndt`) from
+                `bng://targets/devices`, optionally prefixed with its
+                `metadata.namespace`. Both `"clab-sros-bngt-bng1"`
+                (resolved via the default namespace) and
+                `"nok-bng/clab-sros-bngt-bng1"` are accepted. Do not pass
+                `spec.hostname` or `spec.address`. The resolved
+                `namespace/name` is used as the Prometheus `source` label.
             interval: Lookback window duration. Accepts Prometheus-style
                 shorthand (`"5m"`, `"1h"`) and human-friendly forms
                 (`"5min"`, `"2hours"`, `"7days"`). Case-insensitive.
@@ -1657,7 +2104,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
         """
         return await _query_queues_allocated(
             direction="egress",
-            device=device,
+            device=network_device_target,
             interval=interval,
             step=step,
             ctx=ctx,
@@ -1683,7 +2130,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
     @mcp.tool()
     @mock_intercept(settings)
     async def subscriber_next_hop_entries_allocated(
-        device: str, interval: str, step: str, ctx: Context, start_time: str = ""
+        network_device_target: str, interval: str, step: str, ctx: Context, start_time: str = ""
     ) -> SubscriberNextHopEntriesResult:
         """Return subscriber next-hop entries allocation for a BNG device.
 
@@ -1699,11 +2146,14 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
         `/state/system/resource-usage/subscriber-next-hop-entries`.
 
         Args:
-            device: Device name, with or without a namespace prefix.
-                Both `"clab-sros-bngt-bng1"` (resolved via the default
-                namespace) and `"nok-bng/clab-sros-bngt-bng1"` are
-                accepted.  The resolved value is used as the Prometheus
-                `source` label.
+            network_device_target: Required. `metadata.name` of a
+                `NetworkDeviceTarget` (short name `ndt`) from
+                `bng://targets/devices`, optionally prefixed with its
+                `metadata.namespace`. Both `"clab-sros-bngt-bng1"`
+                (resolved via the default namespace) and
+                `"nok-bng/clab-sros-bngt-bng1"` are accepted. Do not pass
+                `spec.hostname` or `spec.address`. The resolved
+                `namespace/name` is used as the Prometheus `source` label.
             interval: Lookback window duration. Accepts Prometheus-style
                 shorthand (`"5m"`, `"1h"`) and human-friendly forms
                 (`"5min"`, `"2hours"`, `"7days"`). Case-insensitive.
@@ -1724,7 +2174,7 @@ def register_bng_tools(mcp: FastMCP, settings: Settings) -> None:
                 or Prometheus query error.
         """
         tool_name = sys._getframe(0).f_code.co_name
-        device = await prepare_device(device, settings.k8s_namespace, mcp, ctx)
+        device = await prepare_device(network_device_target, settings.k8s_namespace, mcp, ctx)
         logger.info(
             "subscriber_next_hop_entries_allocated: device=%s interval=%s step=%s start_time=%s",
             device,
