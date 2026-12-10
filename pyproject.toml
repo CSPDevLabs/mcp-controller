@@ -10,11 +10,11 @@ packages = ["src/mcp_controller"]
 
 [project]
 name = "mcp-controller"
-version = "1.0.2"
+version = "1.0.3"
 description = "MCP Controller"
 requires-python = ">=3.12"
 dependencies = [
-    "mcp>=1.26.0",
+    "mcp>=1.26.0,<2",
     "httpx>=0.28.1",
     "pydantic>=2.12.5",
     "pydantic-settings>=2.13.1",
@@ -42,6 +42,7 @@ asyncio_mode = "auto"
 source = ["mcp_controller"]
 
 [tool.pyright]
+typeCheckingMode = "standard"
 # Decorator-registered MCP resource/tool functions appear unused to static analysis — suppress false positives.
 reportUnusedFunction = "none"
 
@@ -65,6 +66,7 @@ dev = [
     "datamodel-code-generator>=0.27.0",
     # Interactive REPL for local debugging.
     "ipython>=9.12.0",
+    "pyright>=1.1.414",
 ]
 
 [tool.coverage.report]

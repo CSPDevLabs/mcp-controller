@@ -200,6 +200,7 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+.cursor
 
 # Marimo
 marimo/_static/
@@ -232,3 +233,6 @@ mcp-controller.code-workspace
 # Claude Code
 .claude/
 CLAUDE.md
+
+# Local ad-hoc
+.local/
