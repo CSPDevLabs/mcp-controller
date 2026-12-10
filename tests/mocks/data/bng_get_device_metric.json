@@ -1,0 +1,83 @@
+[
+  {
+    "args": {
+      "network_device_target": "clab-sros-bngt-bng1",
+      "metric": "state_card_fp_resource_usage_egress_queues_allocated",
+      "interval": "5m",
+      "step": "1m",
+      "start_time": ""
+    },
+    "response_type": "DeviceMetricResult",
+    "mock_data": {
+      "device": "nok-bng/clab-sros-bngt-bng1",
+      "metric": "state_card_fp_resource_usage_egress_queues_allocated",
+      "interval": "5m",
+      "step": "1m",
+      "series_count": 2,
+      "series": [
+        {
+          "labels": {
+            "__name__": "state_card_fp_resource_usage_egress_queues_allocated",
+            "card_slot_number": "1",
+            "fp_fp_number": "1",
+            "source": "nok-bng/clab-sros-bngt-bng1"
+          },
+          "sample_count": 5,
+          "avg": 1204.0,
+          "min": 1200.0,
+          "max": 1210.0,
+          "last": 1210.0
+        },
+        {
+          "labels": {
+            "__name__": "state_card_fp_resource_usage_egress_queues_allocated",
+            "card_slot_number": "2",
+            "fp_fp_number": "1",
+            "source": "nok-bng/clab-sros-bngt-bng1"
+          },
+          "sample_count": 5,
+          "avg": 640.0,
+          "min": 640.0,
+          "max": 640.0,
+          "last": 640.0
+        }
+      ],
+      "result": {
+        "query": "state_card_fp_resource_usage_egress_queues_allocated{source=\"nok-bng/clab-sros-bngt-bng1\"}",
+        "result_type": "matrix",
+        "series": [
+          {
+            "labels": {
+              "__name__": "state_card_fp_resource_usage_egress_queues_allocated",
+              "card_slot_number": "1",
+              "fp_fp_number": "1",
+              "source": "nok-bng/clab-sros-bngt-bng1"
+            },
+            "samples": [
+              {"timestamp": 1778324400.0, "value": 1200.0},
+              {"timestamp": 1778324460.0, "value": 1200.0},
+              {"timestamp": 1778324520.0, "value": 1205.0},
+              {"timestamp": 1778324580.0, "value": 1205.0},
+              {"timestamp": 1778324640.0, "value": 1210.0}
+            ]
+          },
+          {
+            "labels": {
+              "__name__": "state_card_fp_resource_usage_egress_queues_allocated",
+              "card_slot_number": "2",
+              "fp_fp_number": "1",
+              "source": "nok-bng/clab-sros-bngt-bng1"
+            },
+            "samples": [
+              {"timestamp": 1778324400.0, "value": 640.0},
+              {"timestamp": 1778324460.0, "value": 640.0},
+              {"timestamp": 1778324520.0, "value": 640.0},
+              {"timestamp": 1778324580.0, "value": 640.0},
+              {"timestamp": 1778324640.0, "value": 640.0}
+            ]
+          }
+        ]
+      }
+    }
+  }
+]

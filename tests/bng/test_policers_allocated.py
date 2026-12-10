@@ -47,11 +47,7 @@ def _register_and_get_tool(tool_name: str, mock_prom: AsyncMock):
 
     settings = Settings(k8s_namespace=TEST_NAMESPACE)
     mcp = FastMCP(name="test")
-    with (
-        patch("mcp_controller.bng.tools.KubernetesClient", return_value=AsyncMock()),
-        patch("mcp_controller.bng.tools.PrometheusClient", return_value=mock_prom),
-    ):
-        register_bng_tools(mcp, settings)
+    register_bng_tools(mcp, settings, AsyncMock(), mock_prom, AsyncMock())
     return mcp._tool_manager._tools[tool_name]
 
 
@@ -94,7 +90,7 @@ class TestPolicersAllocated:
         tool = _register_and_get_tool(tool_name, mock_prom)
 
         result = await tool.fn(
-            device="bng-01", interval="5m", step="1m", ctx=mock_ctx
+            network_device_target="bng-01", interval="5m", step="1m", ctx=mock_ctx
         )
 
         assert result.device == DEVICE_SOURCE
@@ -123,7 +119,7 @@ class TestPolicersAllocated:
         tool = _register_and_get_tool(tool_name, mock_prom)
 
         await tool.fn(
-            device="bng-01", interval="5m", step="1m", ctx=mock_ctx, card=1
+            network_device_target="bng-01", interval="5m", step="1m", ctx=mock_ctx, card=1
         )
 
         promql = mock_prom.query_range.call_args.args[0]
@@ -140,7 +136,7 @@ class TestPolicersAllocated:
         tool = _register_and_get_tool(tool_name, mock_prom)
 
         await tool.fn(
-            device="bng-01", interval="5m", step="1m", ctx=mock_ctx, fp=2
+            network_device_target="bng-01", interval="5m", step="1m", ctx=mock_ctx, fp=2
         )
 
         promql = mock_prom.query_range.call_args.args[0]
@@ -157,7 +153,7 @@ class TestPolicersAllocated:
         tool = _register_and_get_tool(tool_name, mock_prom)
 
         result = await tool.fn(
-            device="bng-01", interval="5m", step="1m", ctx=mock_ctx, card=3, fp=4
+            network_device_target="bng-01", interval="5m", step="1m", ctx=mock_ctx, card=3, fp=4
         )
 
         promql = mock_prom.query_range.call_args.args[0]
@@ -176,7 +172,7 @@ class TestPolicersAllocated:
         tool = _register_and_get_tool(tool_name, mock_prom)
 
         result = await tool.fn(
-            device="bng-01", interval="5m", step="1m", ctx=mock_ctx
+            network_device_target="bng-01", interval="5m", step="1m", ctx=mock_ctx
         )
 
         assert result.by_slot == []
@@ -191,7 +187,7 @@ class TestPolicersAllocated:
         tool = _register_and_get_tool(tool_name, mock_prom)
 
         result = await tool.fn(
-            device="bng-01", interval="5m", step="1m", ctx=mock_ctx
+            network_device_target="bng-01", interval="5m", step="1m", ctx=mock_ctx
         )
 
         assert len(result.by_slot) == 1
@@ -206,7 +202,7 @@ class TestPolicersAllocated:
 
         with pytest.raises(ErrorResponse) as exc:
             await tool.fn(
-                device="bng-01", interval="5xyz", step="1m", ctx=mock_ctx
+                network_device_target="bng-01", interval="5xyz", step="1m", ctx=mock_ctx
             )
         assert exc.value.error == "invalid_interval"
         mock_prom.query_range.assert_not_awaited()
@@ -221,7 +217,7 @@ class TestPolicersAllocated:
 
         with pytest.raises(ErrorResponse) as exc:
             await tool.fn(
-                device="bng-01", interval="5m", step="1m", ctx=mock_ctx
+                network_device_target="bng-01", interval="5m", step="1m", ctx=mock_ctx
             )
         assert exc.value.error == "prometheus_error"
 
@@ -231,7 +227,7 @@ class TestPolicersAllocated:
         mock_prom = _make_prom(_matrix([]), _vector([]), _vector([]))
         tool = _register_and_get_tool(tool_name, mock_prom)
 
-        await tool.fn(device="bng-01", interval="5m", step="1m", ctx=mock_ctx)
+        await tool.fn(network_device_target="bng-01", interval="5m", step="1m", ctx=mock_ctx)
 
         range_promql = mock_prom.query_range.call_args.args[0]
         assert f"state_card_fp_resource_usage_{direction}_policers_allocated" in range_promql
