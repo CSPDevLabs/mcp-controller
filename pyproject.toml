@@ -45,6 +45,7 @@ source = ["mcp_controller"]
 typeCheckingMode = "standard"
 # Decorator-registered MCP resource/tool functions appear unused to static analysis — suppress false positives.
 reportUnusedFunction = "none"
+include = ["src"]
 
 [dependency-groups]
 # uv installs dependency groups by default (unlike PEP 621 optional-dependencies
