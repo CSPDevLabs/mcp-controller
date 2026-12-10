@@ -1,5 +1,289 @@
 # Change Log
 
+## 2026-11-09
+
+### Rename the `device` tool argument to `network_device_target`
+
+Calls from a Claude chat linked to a computer go through the
+`remote-devices` relay, which takes an argument named `device` for its own
+routing and never forwards it
+([anthropics/claude-code#106537](https://github.com/anthropics/claude-code/issues/106537)).
+Every per-device tool therefore failed through that relay with
+`device ... Field required`. Direct clients were not affected.
+
+**Breaking change:** callers must pass `network_device_target` instead of
+`device`. The value is unchanged: the `metadata.name` of a
+`NetworkDeviceTarget`, optionally as `namespace/name`.
+
+**Changes:**
+
+- **`bng/tools.py`** -- Renamed the argument in all 12 per-device tools:
+  `bng_device_unavailability_map`, `bng_device_cpu_usage`,
+  `bng_device_memory_usage`, `bng_device_hosts_stats`,
+  `bng_get_device_metric`, `sap_instances_allocated`,
+  `ppp_sessions_total_established`, `subscriber_next_hop_entries_allocated`,
+  `ingress_policers_allocated`, `egress_policers_allocated`,
+  `ingress_queues_allocated`, and `egress_queues_allocated`. Their
+  docstrings now ask for `metadata.name`, not `spec.hostname` or
+  `spec.address`. Internal helpers, result models, and `ErrorResponse`
+  keep `device`.
+- **`tests/`** -- Tool calls pass `network_device_target=`; recorded
+  `args` in `tests/mocks/data/` use the new key. Test logic is unchanged.
+- **`docs/contributing.md`** -- Added "MCP tool arguments": do not name an
+  argument `device`.
+
+### Add `bng_get_device_metric` tool
+
+Added a generic device-metric tool. It runs a range query on
+`<metric>{source="<device>"}` for any metric listed in `device_metrics`
+of the `bng://metrics/available` resource, and returns summary
+statistics (count, avg, min, max, last) per series, because one metric
+often returns several series per device (one per card, port, ...).
+
+**Changes:**
+
+- **`bng/types.py`** -- Added the `SeriesStats` and `DeviceMetricResult`
+  response models.
+- **`bng/common.py`** -- Added `verify_device_metric`, which reads
+  `bng://metrics/available` and rejects names outside `device_metrics`
+  with `unknown_metric` (`prometheus_error` if the resource cannot be
+  read), and `compute_series_stats`.
+- **`bng/tools.py`** -- Added the `bng_get_device_metric(network_device_target,
+  metric, interval, step, ctx, start_time)` tool, annotated read-only.
+- **`bng/resources.py`** -- Registered `bng_get_device_metric` in
+  `BNG_MANIFEST` (tags `OBSERVABILITY`, `METRICS`).
+- **`bng/prompts.py`** -- The session-context prompt names the new tool
+  and points to `bng://metrics/available` for metric names.
+- **`tests/mocks/data/bng_get_device_metric.json`** -- Replay data for
+  mock mode.
+- **`tests/bng/test_bng_metric_tools.py`** -- Added `TestBngGetDeviceMetric`
+  (per-series stats, empty result, allow-list rejection of unknown, `up`,
+  `ALERTS` and empty names, metrics-resource failure, invalid interval) and
+  `TestComputeSeriesStats` (per-series labels and stats, series without
+  samples), plus a module Glossary.
+
+### Add `delete_prometheus_alert_rule` tool
+
+Added a tool that deletes a whole `PrometheusRule` object by `name`
+(`namespace` defaults to `Settings.k8s_namespace`). It is behind the same
+checks as the create tool, in this order: `alerts_write_enabled`
+(`write_disabled`), the operator version range
+(`unsupported_operator_version`), a non-empty name (`invalid_name`),
+the object must exist (`not_found`), no recording rules in it
+(`recording_rule_rejected`), and no Flux labels (`flux_managed_conflict`).
+Annotated `destructiveHint=True`, `idempotentHint=False`.
+
+**Changes:**
+
+- **`core/prometheus_operator_client.py`** -- Added
+  `delete_prometheus_rule(name, *, namespace)`. It reads the object first,
+  raises `KubernetesFluxManagedError` for a Flux-managed one, and returns the
+  object as it was before deletion.
+- **`core/kubernetes_client.py`** -- Added `delete_custom_object`. HTTP 403
+  maps to `KubernetesPermissionError` (`permission_denied`), 404 to
+  `KubernetesNotFoundError`.
+- **`bng/types.py`** -- Added the `AlertRuleDeleteResult` model (name,
+  namespace, labels, group names, `rules_deleted`).
+- **`bng/tools.py`** -- Added the `delete_prometheus_alert_rule` tool.
+- **`bng/resources.py`** -- Registered it in `BNG_MANIFEST` (tag `ALERTS`).
+- **`k8s/kpt/rbac.yaml`, `k8s/kustomize/rbac.yaml`** -- Added `delete` on
+  `prometheusrules` (see the alert-rule entry below for the full rule set).
+- **`docs/feat/alerts_and_prom_operator/prometheus_rules.md`** -- Added the "Delete contract" section
+  with a flowchart of where each error is raised.
+- **`tests/mocks/data/delete_prometheus_alert_rule.json`** -- Replay data.
+- **Tests** -- `TestDeletePrometheusRule` in
+  `tests/core/test_prometheus_operator_client.py`;
+  `TestDeletePrometheusAlertRuleTool` and
+  `TestDeletePrometheusAlertRuleRegistration` in `tests/bng/test_bng_tools.py`.
+
+### Gate alert-rule writes on the prometheus-operator version (0.89 to 0.94)
+
+The write path is only verified against prometheus-operator 0.89.x to
+0.94.x. The version is read from the `operator.prometheus.io/version`
+annotation on the `prometheusrules.monitoring.coreos.com` CRD. The gate
+fails closed: a version outside the range, or a missing or unparseable
+annotation, raises `unsupported_operator_version`.
+
+**Changes:**
+
+- **`core/prometheus_operator_client.py`** -- Added
+  `get_prometheus_operator_version()` and the `MIN_`/`MAX_SUPPORTED_OPERATOR_VERSION`
+  and `PROMETHEUS_OPERATOR_VERSION_ANNOTATION` constants.
+- **`core/kubernetes_client.py`** -- Added `read_custom_resource_definition`.
+- **`bng/common.py`** -- Added `parse_operator_version` and
+  `require_supported_operator_version`.
+- **`bng/tools.py`, `bng/prompts.py`** -- Both write tools and the
+  `bng-add-alert-rule` prompt call the gate.
+- **Tests** -- `tests/bng/test_operator_version_gate.py`,
+  `TestGetPrometheusOperatorVersion`, and version cases in the tool and
+  prompt tests.
+
+### Add Prometheus alert rules: `create_prometheus_alert_rule`, alert resources and prompts
+
+The controller can now list, review and create alerting `PrometheusRule`
+objects. Design:
+[docs/feat/alerts_and_prom_operator/prometheus_rules.md](feat/alerts_and_prom_operator/prometheus_rules.md).
+
+**Behaviour:**
+
+- **`create_prometheus_alert_rule(manifest)`** -- Creates or replaces an
+  alerting `PrometheusRule` from a YAML or JSON manifest. Checks, in order:
+  `alerts_write_enabled` (`write_disabled`), operator version, manifest
+  parse and model validation (`invalid_manifest`), no `record` rules
+  (`recording_rule_rejected`), a server dry-run with
+  `fieldValidation=Strict` (`bad_request`), and refusal to overwrite a
+  Flux-managed object (`flux_managed_conflict`). A missing namespace
+  defaults to `Settings.k8s_namespace`. Labels are never auto-injected; the
+  result warns when no `Prometheus` `ruleSelector` would select the rule.
+- **`bng://alerts/configured`** and **`bng://alerts/configured/{namespace}`**
+  -- Read-only resources listing `PrometheusRule` objects, across all
+  namespaces or in one namespace. Not gated by `alerts_write_enabled`.
+- **`bng-add-alert-rule`** prompt -- Authoring workflow: live CRD `spec`
+  schema, documentation links from the schema, the selecting `Prometheus`
+  instance's `ruleSelector`, a PromQL cheat sheet and a worked example.
+- **`bng-get-alert-rules`** prompt -- Review workflow pointing the LLM at
+  the alert resources.
+
+**Changes:**
+
+- **`core/prometheus_operator_types.py`** (new) -- Hand-maintained
+  `PrometheusRule`, `Prometheus` and related models, kept outside the
+  generated `core/k8s_types.py`.
+- **`core/prometheus_operator_client.py`** (new) -- `PrometheusOperatorClient`
+  wrapping `KubernetesClient`: list/get rules, dry-run, apply, list
+  `Prometheus` instances, read the CRD schema.
+- **`core/kubernetes_client.py`** -- Added `create_custom_object`,
+  `dry_run_create_custom_object` (HTTP 400 maps to
+  `KubernetesBadRequestError`), `FLUX_LABEL_PREFIX`, `is_flux_managed` and
+  `KubernetesFluxManagedError`.
+- **`bng/common.py`** -- Added `rule_matches_any_prometheus` and
+  `_serialize_prometheus_rules`; `_raise_resource_error` also accepts
+  `PrometheusClientError`.
+- **`bng/types.py`** -- Added `AlertRuleApplyResult`.
+- **`bng/tools.py`, `bng/resources.py`, `bng/prompts.py`** -- The tool,
+  the two resources and the two prompts, registered in `BNG_MANIFEST`.
+- **`core/tags.py`** -- Added `CapabilityTag.ALERTS`.
+- **`config.py`** -- Added `alerts_write_enabled`
+  (`MCP_ALERTS_WRITE_ENABLED`, default `False`). The `Dockerfile` sets
+  `false`, while `docker-compose.yml` and `k8s/kpt/configmap.yaml` set
+  `true`.
+- **`__main__.py`** -- Added the `--alerts-write-enabled` flag to turn
+  writes on from the command line.
+- **`tests/test_main.py`** -- Added `test_main_alerts_write_enabled_flag`.
+- **`k8s/kpt/rbac.yaml`, `k8s/kustomize/rbac.yaml`** -- ClusterRole rules for
+  `monitoring.coreos.com` `prometheusrules` (`get`, `list`, `create`,
+  `delete`) and `prometheuses` (`get`, `list`), and `apiextensions.k8s.io`
+  `customresourcedefinitions` (`get`).
+- **`docs/feat/alerts_and_prom_operator/prometheus_rules.md`,
+  `docs/feat/alerts_and_prom_operator/prometheus_operator.drawio`** (new) --
+  Feature design and architecture diagram.
+- **`docs/arch_and_concepts.md`** -- Resource, template, tool and prompt
+  tables updated; added "Deferred from Prometheus Alert Rules".
+- **Tests and data** -- `tests/core/test_prometheus_operator_client.py`,
+  `tests/core/test_prometheus_operator_types.py`, `tests/bng/test_bng_prompts.py`,
+  `TestCreatePrometheusAlertRuleTool` in `tests/bng/test_bng_tools.py`,
+  alert-resource tests in `tests/bng/test_bng_resources.py`, Flux, dry-run
+  and CRD tests in `tests/core/test_kubernetes_client.py`, fixtures under
+  `tests/fixtures/kubernetes/`, and replay data for the new resources,
+  prompts and tool under `tests/mocks/data/`.
+
+### Add `bng://metrics/available` resource
+
+Lists the metric names known to Prometheus, split into `device_metrics`,
+`rule_generated_metrics` (`ALERTS`, `ALERTS_FOR_STATE`) and
+`scrape_meta_metrics` (`up`, `scrape_*`), so the LLM writes PromQL only
+with names that exist and does not treat rule or scrape series as device
+telemetry.
+
+**Changes:**
+
+- **`core/prometheus_client.py`** -- Added `label_values(label_name="__name__")`.
+- **`bng/common.py`** -- Added `classify_metric_names`.
+- **`bng/types.py`** -- Added the `MetricsAvailable` model.
+- **`bng/resources.py`** -- Added the resource and its manifest entry.
+- **Tests and data** -- `TestBngMetricsAvailableResource`, `label_values`
+  tests in `tests/core/test_prometheus_client.py`,
+  `tests/fixtures/prometheus/metric_names.json`, and
+  `tests/mocks/data/bng_metrics_available.json`.
+
+### Report Prometheus query errors the caller can fix
+
+A rejected query used to surface only the HTTP status line, so an LLM had
+nothing to correct.
+
+**Changes:**
+
+- **`core/prometheus_client.py`** -- `PrometheusHTTPError` carries
+  `error_type` and Prometheus' own `error` message (for example the PromQL
+  parse error and its offset), falling back to the response text capped at
+  500 characters.
+- **`bng/common.py`** -- `execute_instant_query` and `execute_range_query`
+  report HTTP 400 as `invalid_query` with the PromQL echoed back; other
+  failures stay `prometheus_error`.
+- **`bng/tools.py`** -- Fixed the `bng_device_cpu_usage` quantile query:
+  `cpu_sample_period=60` was unquoted and always failed to parse; it is now
+  `cpu_sample_period="60"`.
+- **Tests** -- 400-body, missing-envelope and truncation tests in
+  `tests/core/test_prometheus_client.py`.
+
+### Share backend clients across handlers
+
+Each `register_*` function used to create its own Kubernetes and
+Prometheus clients.
+
+**Changes:**
+
+- **`server.py`** -- Creates one `KubernetesClient`, `PrometheusClient` and
+  `PrometheusOperatorClient` and passes them to
+  `register_bng_resources`, `register_bng_tools`, `register_bng_prompts`
+  and `register_bng_completions`. `serverInfo.version` now reports the
+  `mcp-controller` package version instead of the MCP SDK's.
+- **`bng/resources.py`, `bng/tools.py`, `bng/prompts.py`, `bng/completions.py`**
+  -- The `register_*` functions take the clients as arguments.
+- **`tests/test_bng_contract.py`** (new) -- Checks that every `BNG_MANIFEST`
+  capability is registered on the server and vice versa.
+- **Tests** -- Existing tests pass the clients in; `tests/conftest.py`
+  gained `PrometheusRule`, `Prometheus`, CRD schema and metric-name
+  fixtures.
+
+### Logging: JSON format on the root logger, colour on terminals only
+
+**Changes:**
+
+- **`logging.py`** -- The JSON handler is set on the root logger, so MCP
+  SDK and httpx records share the application format (uvicorn access lines
+  are still printed by uvicorn's own handler). On an
+  interactive terminal, records are printed as coloured JSON
+  (`ColorJsonHandler`, via `rich`); when output is redirected, they stay
+  plain JSON. `ColorJsonHandler` subclasses `logging.StreamHandler[TextIO]`
+  (the stub class is generic over the stream type).
+- **`config.py`** -- Added `log_color` (`MCP_LOG_COLOR`, default `False`).
+- **`__main__.py`** -- Added `--log-color` to turn colour on.
+- **`uv-run.sh`** -- Starts the server with `--log-color` for local runs.
+  `entrypoint.sh` (container) does not pass it, so container logs stay
+  plain JSON.
+- **`tests/test_main.py`** -- Added `test_main_log_color_flag` (colour off
+  without the flag, on with it).
+
+### Build and tooling
+
+**Changes:**
+
+- **`pyproject.toml`** -- Pinned `mcp>=1.26.0,<2`; added `pyright` to the
+  dev group and set `typeCheckingMode = "standard"`, a mode both the
+  `pyright` CLI and Cursor Pyright understand, so the editor and
+  `uv run pyright` report the same results.
+- **`uv.lock`** -- Re-locked for the dependency changes.
+- **`config.py`** -- `extra="allow"`, so a YAML config file can carry keys
+  that are not settings fields.
+- **`Dockerfile`** -- `MCP_PROMETHEUS_URL` and `MCP_LOKI_URL` default to
+  `localhost`, and `MCP_ALERTS_WRITE_ENABLED=false`.
+- **`docker-compose.yml`, `k8s/kpt/configmap.yaml`** -- Set
+  `MCP_ALERTS_WRITE_ENABLED` (`true`).
+- **`core/k8s_types.py`** -- Quote style only (single to double quotes);
+  no model changes.
+- **`.gitignore`** -- Ignores `.cursor` and `.local/`.
+
 ## 2026-07-24
 
 ### Add `bng_health_summary` tool

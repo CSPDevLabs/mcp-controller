@@ -11,24 +11,30 @@ This guide covers the conventions and patterns for adding a new network function
 ```
 src/mcp_controller/
     core/                   # Shared framework — every controller depends on this
-        types.py            # MetricResult, LogResult, MCPErrorResponse, ...
+        types.py            # MetricResult, LogResult, MCPErrorResponse, ErrorResponse, ...
         controllers.py      # ControllerId StrEnum
         tags.py             # CapabilityTag, ControllerTag StrEnums
         registry.py         # ControllerManifest, ControllerCapability, DataSource
         kubernetes_client.py
+        prometheus_operator_client.py  # PrometheusRule / Prometheus, wraps KubernetesClient
         prometheus_client.py
         loki_client.py
         k8s_types.py        # Generated CRD Pydantic models
+        prometheus_operator_types.py   # Hand-written Prometheus Operator models
     bng/                    # Reference NF controller
-        types.py            # ErrorResponse, TargetSummary, DeviceUnavailabilityResult
-        common.py           # Shared helpers (_handle_k8s_error, _target_summary, ...)
+        types.py            # TargetSummary, DeviceUnavailabilityResult, ...
+        common.py           # Shared helpers (_raise_k8s_error, _raise_resource_error, _target_summary, ...)
         resources.py        # BNG_MANIFEST + register_bng_resources()
         tools.py            # register_bng_tools()
+        prompts.py          # register_bng_prompts()
+        completions.py      # register_bng_completions()
     <nf>/                   # Your new controller follows the same structure
         types.py
         common.py
         resources.py
         tools.py
+        prompts.py          # optional
+        completions.py      # optional
     config.py               # Settings (pydantic-settings)
     server.py               # create_server() — wires all controllers
 ```
@@ -63,6 +69,8 @@ src/mcp_controller/<nf>/
     common.py               # Shared helpers
     resources.py            # Manifest + register_<nf>_resources()
     tools.py                # register_<nf>_tools()
+    prompts.py              # register_<nf>_prompts() (optional)
+    completions.py          # register_<nf>_completions() (optional)
 ```
 
 ### 4. Define the manifest
@@ -75,17 +83,30 @@ Every resource, resource template, tool, and prompt the controller exposes
 ### 5. Implement resources, tools, and prompts
 
 Follow the registration pattern — each file exports a single registration
-function that accepts `(mcp: FastMCP, settings: Settings)`:
+function that accepts `mcp: FastMCP`, `settings: Settings`, and whichever shared
+core clients (`KubernetesClient`, `PrometheusClient`, `PrometheusOperatorClient`,
+…) its handlers need:
 
 ```python
-def register_<nf>_resources(mcp: FastMCP, settings: Settings) -> None: ...
-def register_<nf>_tools(mcp: FastMCP, settings: Settings) -> None: ...
+def register_<nf>_resources(
+    mcp: FastMCP,
+    settings: Settings,
+    k8s: KubernetesClient,
+    prom: PrometheusClient,
+) -> None: ...
+
+def register_<nf>_tools(
+    mcp: FastMCP,
+    settings: Settings,
+    k8s: KubernetesClient,
+    prom: PrometheusClient,
+) -> None: ...
 ```
 
 ### 6. Wire into the server
 
-In `server.py`, import and call your registration functions inside
-`create_server()`:
+In `server.py`, instantiate shared clients once inside `create_server()` and
+pass them into each registration function:
 
 ```python
 from mcp_controller.<nf>.resources import register_<nf>_resources
@@ -93,12 +114,20 @@ from mcp_controller.<nf>.tools import register_<nf>_tools
 
 def create_server(settings: Settings) -> FastMCP:
     mcp = FastMCP(...)
+    k8s = KubernetesClient(namespace=settings.k8s_namespace)
+    prom_op = PrometheusOperatorClient(k8s)
+    prom = PrometheusClient(
+        base_url=settings.prometheus_url,
+        verify=not settings.tls_skip_verify,
+    )
     # existing controllers
-    register_bng_resources(mcp, settings)
-    register_bng_tools(mcp, settings)
+    register_bng_resources(mcp, settings, k8s, prom, prom_op)
+    register_bng_tools(mcp, settings, k8s, prom, prom_op)
+    register_bng_prompts(mcp, settings, k8s, prom_op)
+    register_bng_completions(mcp, settings, k8s)
     # new controller
-    register_<nf>_resources(mcp, settings)
-    register_<nf>_tools(mcp, settings)
+    register_<nf>_resources(mcp, settings, k8s, prom)
+    register_<nf>_tools(mcp, settings, k8s, prom)
     return mcp
 ```
 
@@ -115,7 +144,8 @@ tests/<nf>/
 
 Create `tests/test_<nf>_contract.py` that asserts the capabilities declared in
 the manifest exactly match the resources/tools/prompts registered on the MCP
-server.  See the Testing section in [CLAUDE.md](../CLAUDE.md) for details.
+server.  See [tests/test_bng_contract.py](../tests/test_bng_contract.py) for the
+reference implementation.
 
 ---
 
@@ -142,6 +172,21 @@ prefixed tool names group related functions, prevent collisions, and help the
 LLM with instructions like "use `bng_*` tools for BNG operations."
 
 Keep the full tool name under **60 characters** (Cursor limit; Claude allows 64).
+
+### MCP tool arguments
+
+Do not name a tool argument `device`. When a Claude chat is linked to a
+computer, calls go through the `remote-devices` relay (tools appear as
+`mcp__remote-devices__<server>__<tool>`). That relay takes an argument named
+`device` for its own routing and never forwards it, so the server sees the
+argument as missing
+([anthropics/claude-code#106537](https://github.com/anthropics/claude-code/issues/106537)).
+Direct clients (Cursor, MCP Inspector, the Claude Code CLI) are not affected.
+
+Per-device tools take `network_device_target` instead: the `metadata.name` of a
+`NetworkDeviceTarget` from `bng://targets/devices`, optionally as
+`namespace/name`. Result models and `ErrorResponse` keep their `device` field,
+because the relay only drops call arguments, not response fields.
 
 ### Resource URIs
 
@@ -235,14 +280,16 @@ Error executing tool bng_device_cpu_usage: {
 }
 ```
 
-Resource handlers still return the serialized JSON string directly
-because the MCP resource protocol does not support `isError`.
+Resource handlers raise FastMCP's `ResourceError` carrying the serialized
+`ErrorResponse` JSON (via `_raise_resource_error` in `<nf>/common.py`), because
+the MCP resource protocol surfaces read failures as JSON-RPC errors rather than
+an `isError` content flag.
 
 ### Success responses
 
-Define a Pydantic model for every non-trivial tool result.  Avoid returning
-ad-hoc `json.dumps(dict)` — models give you validation, a documented schema,
-and consistent serialization:
+Define a Pydantic model for every non-trivial tool result and return the model
+instance directly — FastMCP serializes it and emits structured output alongside
+the text content:
 
 ```python
 # bng/types.py
@@ -256,10 +303,10 @@ class DeviceUnavailabilityResult(BaseModel):
 ```
 
 ```python
-# in the tool handler
+# in the tool handler — return the Pydantic model directly
 return DeviceUnavailabilityResult(
     device=device, interval=interval, step=step, ...
-).model_dump_json(indent=2)
+)
 ```
 
 ### Target summaries and shared domain types
@@ -291,17 +338,23 @@ def _target_summary(target: NetworkDeviceTarget | NetworkHostTarget) -> TargetSu
 
 ### Client instantiation
 
-Clients are instantiated in the registration functions using values from
-`Settings`.  Do not construct clients at module level or as globals:
+Clients are instantiated once per server in `create_server()` (`server.py`)
+using values from `Settings`, and passed into the `register_<nf>_*` functions so
+every handler shares the same connection pools and caches.  Do not construct
+clients at module level, as globals, or separately inside each registration
+function:
 
 ```python
-def register_<nf>_tools(mcp: FastMCP, settings: Settings) -> None:
+def create_server(settings: Settings) -> FastMCP:
+    ...
     k8s = KubernetesClient(namespace=settings.k8s_namespace)
+    prom_op = PrometheusOperatorClient(k8s)
     prom = PrometheusClient(
         base_url=settings.prometheus_url,
         verify=not settings.tls_skip_verify,
     )
-    # tool handlers close over k8s and prom
+    register_<nf>_tools(mcp, settings, k8s, prom)
+    ...
 ```
 
 ### Available clients
@@ -309,6 +362,7 @@ def register_<nf>_tools(mcp: FastMCP, settings: Settings) -> None:
 | Client              | Module                          | Data source  | Result types                        |
 |---------------------|---------------------------------|--------------|-------------------------------------|
 | `KubernetesClient`  | `core/kubernetes_client.py`     | K8s CRDs     | `NetworkDeviceTarget`, `NetworkHostTarget` |
+| `PrometheusOperatorClient` | `core/prometheus_operator_client.py` | K8s CRDs (`monitoring.coreos.com/v1`), through `KubernetesClient` | `PrometheusRule`, `Prometheus` |
 | `PrometheusClient`  | `core/prometheus_client.py`     | Prometheus   | `MetricResult`, `MetricSeries`      |
 | `LokiClient`        | `core/loki_client.py`           | Loki         | `LogResult`, `LogEntry`             |
 
@@ -332,8 +386,8 @@ KubernetesClient                            PrometheusClient
     ├── KubernetesPermissionError (403)         ├── PrometheusTimeoutError
     ├── KubernetesBadRequestError (400)         └── PrometheusHTTPError
     ├── KubernetesNamespaceNotFoundError
-    └── KubernetesSchemaError               LokiClient
-                                                (to be defined)
+    ├── KubernetesSchemaError               LokiClient
+    └── KubernetesFluxManagedError              (to be defined)
 ```
 
 When adding a new core client or extending an existing one, follow the same
@@ -352,10 +406,8 @@ except httpx.NetworkError as exc:
         f"Cannot reach Prometheus at {self.base_url}: {exc}"
     ) from exc
 except httpx.HTTPStatusError as exc:
-    raise PrometheusHTTPError(
-        f"Prometheus returned HTTP {exc.response.status_code}: {exc}",
-        status_code=exc.response.status_code,
-    ) from exc
+    # _http_error extracts Prometheus's errorType + error message from the JSON body
+    raise _http_error(exc, "instant query") from exc
 except httpx.HTTPError as exc:
     raise PrometheusClientError(f"Prometheus request failed: {exc}") from exc
 ```
@@ -398,15 +450,16 @@ except KubernetesClientError as exc:
     await _raise_k8s_error("bng://targets/by-label", exc, ctx)
 ```
 
-Resource handlers use `_handle_k8s_error` which returns a JSON string
-(the resource protocol does not support `isError`):
+Resource handlers use `_raise_resource_error`, which classifies Kubernetes and
+Prometheus errors into `ErrorResponse` JSON and raises FastMCP's `ResourceError`
+(since the resource protocol has no `isError` content flag):
 
 ```python
-# Resource handler — returns JSON string
+# Resource handler — raises ResourceError with structured JSON
 try:
     devices = await k8s.list_network_device_targets()
 except KubernetesClientError as exc:
-    return await _handle_k8s_error("bng://targets", exc, ctx)
+    await _raise_resource_error("bng://targets", exc, ctx)
 ```
 
 **Rules for NF handlers:**
@@ -419,8 +472,8 @@ except KubernetesClientError as exc:
 - If a handler performs multiple client calls, each call site must be wrapped
   or the entire block must be covered by a single `except`.
 - In tool handlers, always **raise** `ErrorResponse` — FastMCP sets the MCP
-  `isError=True` flag automatically.  Resource handlers return JSON strings
-  directly.
+  `isError=True` flag automatically.  Resource handlers raise `ResourceError`
+  via `_raise_resource_error` rather than returning an error payload as content.
 - Validate inputs (e.g. interval parsing) and raise `ErrorResponse` for
   invalid input — do not raise `ValueError`.
 - Always chain the original exception with `from exc`.
@@ -464,4 +517,6 @@ async def my_tool(param: str, ctx: Context) -> str: ...
 async def my_tool(param: str, ctx: Context[Any, Any, Any]) -> str: ...
 ```
 
-See the note in [CLAUDE.md](../CLAUDE.md) for the technical reason.
+FastMCP inspects the bare `Context` annotation to inject the request context;
+parameterizing `Context[Any, Any, Any]` triggers Pydantic validation that copies
+the instance and drops private attributes such as `_request_context`.

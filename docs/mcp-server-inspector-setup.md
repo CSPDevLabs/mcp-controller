@@ -32,7 +32,7 @@ nvm install 24.14.1
 
 # Verify
 node --version
-# v20.x.x
+# v24.14.1
 ```
 
 Useful nvm commands:
@@ -57,11 +57,11 @@ uv sync
 ### Step 1 — Start your MCP server
 
 ```bash
-./uv-run.sh --port 8001
+./uv-run.sh
 ```
 
-By default this binds to `0.0.0.0:8001` with `streamable-http` transport.
-The server exposes its MCP endpoint at `/mcp`.
+By default this binds to `0.0.0.0:8088` with `streamable-http` transport
+(pass `--port <port>` to override). The server exposes its MCP endpoint at `/mcp`.
 
 ### Step 2 — Launch the Inspector
 
@@ -78,7 +78,7 @@ The Inspector UI will open in your browser (typically at `http://localhost:6274`
 In the Inspector UI:
 
 1. Set **Transport Type** to **Streamable HTTP**
-2. Set **URL** to `http://localhost:8001/mcp`
+2. Set **URL** to `http://localhost:8088/mcp`
 3. Click **Connect**
 
 You should see the server info and can now browse resources, call tools,
@@ -138,11 +138,11 @@ Common causes:
 If your server fails to start with `[Errno 98] address already in use`:
 
 ```bash
-# Find what's using the port
-ss -tlnp | grep 8000
+# Find what's using the default port
+ss -tlnp | grep 8088
 
 # Kill it or pick a different port
-python -m mcp_controller --port 8001
+python -m mcp_controller --port 8089
 ```
 
 ## Quick Verification with curl
@@ -163,7 +163,7 @@ curl -X POST \
       "clientInfo": {"name": "curl-test", "version": "0.1"}
     }
   }' \
-  http://localhost:8000/mcp
+  http://localhost:8088/mcp
 ```
 
 A successful response returns `200 OK` with the server capabilities as an
