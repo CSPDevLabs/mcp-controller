@@ -1,7 +1,7 @@
 """Configuration management using pydantic-settings BaseSettings."""
 
 import os
-from typing import Any, Literal, Tuple, Type
+from typing import Any, Literal, Tuple
 
 from pydantic import Field
 from pydantic_settings import (
