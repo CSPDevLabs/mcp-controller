@@ -50,7 +50,8 @@ class Settings(BaseSettings):
         env_prefix="MCP_",
         env_file=".env",
         env_file_encoding="utf-8",
-        extra="ignore",
+        # Allow extra data to support YAML file overrides
+        extra="allow",
         yaml_file=None,  # no YAML file by default; set to a path to enable
     )
 
@@ -71,7 +72,7 @@ class Settings(BaseSettings):
     @classmethod
     def settings_customise_sources(
         cls,
-        settings_cls: Type[BaseSettings],
+        settings_cls: type[BaseSettings],
         init_settings: PydanticBaseSettingsSource,
         env_settings: PydanticBaseSettingsSource,
         dotenv_settings: PydanticBaseSettingsSource,
@@ -133,4 +134,15 @@ class Settings(BaseSettings):
     log_level: LogLevel = Field(
         default="INFO",
         description="Logging level",
+    )
+    log_color: bool = Field(
+        default=False,
+        description="Enable colored output (interactive terminal only!)",
+    )
+    alerts_write_enabled: bool = Field(
+        default=False,
+        description="Enable `create_prometheus_alert_rule` to write PrometheusRule "
+        "objects to the cluster. Defaults to False so the write path — the only "
+        "mutating capability in the BNG controller — is opt-in per deployment; "
+        "read resources and prompts keep working regardless of this flag.",
     )
