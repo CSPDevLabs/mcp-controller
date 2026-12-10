@@ -34,6 +34,7 @@ from pydantic import ValidationError
 
 from kubernetes_asyncio import config
 from kubernetes_asyncio.client import ApiClient
+from kubernetes_asyncio.client.api.apiextensions_v1_api import ApiextensionsV1Api
 from kubernetes_asyncio.client.api.core_v1_api import CoreV1Api
 from kubernetes_asyncio.client.api.custom_objects_api import CustomObjectsApi
 from kubernetes_asyncio.client.rest import ApiException
@@ -44,7 +45,6 @@ from mcp_controller.core.k8s_types import (
     NetworkDeviceTarget,
     NetworkHostTarget,
 )
-
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +81,25 @@ NETWORK_HOST_TARGET = CRDDescriptor(
     kind="NetworkHostTarget",
 )
 
+# Label key prefix identifying objects managed by Flux (kustomize-controller).
+# Rules carrying any label with this prefix are GitOps-owned and must not be
+# deleted/replaced by the `create_prometheus_alert_rule` tool.
+FLUX_LABEL_PREFIX = "kustomize.toolkit.fluxcd.io/"
+
+
+def is_flux_managed(labels: dict[str, str] | None) -> bool:
+    """Return whether an object's labels mark it as Flux-managed.
+
+    Args:
+        labels: The object's `metadata.labels`, or `None`.
+
+    Returns:
+        `True` if any label key starts with `kustomize.toolkit.fluxcd.io/`.
+    """
+    if not labels:
+        return False
+    return any(key.startswith(FLUX_LABEL_PREFIX) for key in labels)
+
 
 # Exceptions TODO: to review
 # -------------------------------------------------------------------------------------------------
@@ -108,6 +127,16 @@ class KubernetesBadRequestError(KubernetesClientError):
 
 class KubernetesNamespaceNotFoundError(KubernetesClientError):
     """Raised when the requested namespace does not exist in the cluster."""
+
+
+class KubernetesFluxManagedError(KubernetesClientError):
+    """Raised when a write would delete/replace a Flux-managed object.
+
+    Flux (kustomize-controller) reconciles objects it owns back to the state
+    declared in Git. Deleting and recreating such an object outside Flux
+    would be immediately overwritten and would cause GitOps drift, so writes
+    refuse rather than silently fighting the controller.
+    """
 
 
 # Kubernetes client
@@ -154,6 +183,7 @@ class KubernetesClient:
         self._api_client: ApiClient | None = None
         self._custom_objects: CustomObjectsApi | None = None
         self._core_v1: CoreV1Api | None = None
+        self._apiextensions: ApiextensionsV1Api | None = None
 
     # Connection lifecycle methods
     async def _ensure_connected(self) -> None:
@@ -193,6 +223,7 @@ class KubernetesClient:
             api_client = ApiClient()
             custom_objects = CustomObjectsApi(api_client)
             core_v1 = CoreV1Api(api_client)
+            apiextensions = ApiextensionsV1Api(api_client)
         except Exception as exc:
             raise KubernetesClientError(
                 f"Failed to initialise Kubernetes API client: {exc}"
@@ -201,6 +232,7 @@ class KubernetesClient:
         self._api_client = api_client
         self._custom_objects = custom_objects
         self._core_v1 = core_v1
+        self._apiextensions = apiextensions
 
     async def _custom_objects_api(self) -> CustomObjectsApi:
         """Return the initialised `CustomObjectsApi`, connecting if needed.
@@ -229,6 +261,20 @@ class KubernetesClient:
         if self._core_v1 is None:
             raise KubernetesClientError("Kubernetes client not initialised")
         return self._core_v1
+
+    async def _apiextensions_api(self) -> ApiextensionsV1Api:
+        """Return the initialised `ApiextensionsV1Api`, connecting if needed.
+
+        Returns:
+            `ApiextensionsV1Api` instance guaranteed to be non-`None`.
+
+        Raises:
+            KubernetesClientError: if the client failed to initialise.
+        """
+        await self._ensure_connected()
+        if self._apiextensions is None:
+            raise KubernetesClientError("Kubernetes client not initialised")
+        return self._apiextensions
 
     async def _get_api_client(self) -> ApiClient:
         """Return the initialised underlying `ApiClient`, connecting if needed.
@@ -267,6 +313,7 @@ class KubernetesClient:
             self._api_client = None
             self._custom_objects = None
             self._core_v1 = None
+            self._apiextensions = None
             logger.debug("kubernetes: client closed")
 
     async def __aenter__(self) -> KubernetesClient:
@@ -324,8 +371,7 @@ class KubernetesClient:
         except ApiException as exc:
             if exc.status == 403:
                 raise KubernetesPermissionError(
-                    "Permission denied listing namespaces — "
-                    "check ServiceAccount RBAC rules"
+                    "Permission denied listing namespaces — " "check ServiceAccount RBAC rules"
                 ) from exc
             raise KubernetesClientError(
                 f"Failed to list namespaces: HTTP {exc.status} {exc.reason}"
@@ -537,6 +583,200 @@ class KubernetesClient:
                 f"Failed to get {descriptor.kind} '{name}' in namespace '{ns}': "
                 f"HTTP {exc.status} {exc.reason}"
             ) from exc
+
+    # Generic Custom Object creation and deletion
+    # -------------------------------------------------------------------------------------------------
+
+    async def create_custom_object(
+        self,
+        descriptor: CRDDescriptor,
+        body: dict[str, Any],
+        *,
+        namespace: str,
+    ) -> dict[str, Any]:
+        """Create a single custom object.
+
+        Always sends `fieldValidation=Strict` so a misspelled or unknown
+        field is rejected rather than silently dropped.
+
+        Args:
+            descriptor: Which CRD to create against.
+            body:       The full object manifest (including `apiVersion`,
+                        `kind`, `metadata`, `spec`).
+            namespace:  Namespace to create the object in.
+
+        Returns:
+            Raw response dict from the API server.
+
+        Raises:
+            KubernetesBadRequestError: if the API server rejects the object
+                as malformed (HTTP 400), e.g. an unknown field under strict
+                field validation.
+            KubernetesPermissionError: on HTTP 403 (RBAC issue).
+            KubernetesClientError: on any other API error.
+        """
+        api = await self._custom_objects_api()
+        try:
+            return await api.create_namespaced_custom_object(
+                group=descriptor.group,
+                version=descriptor.version,
+                namespace=namespace,
+                plural=descriptor.plural,
+                body=body,
+                field_validation="Strict",
+            )
+        except ApiException as exc:
+            if exc.status == 403:
+                raise KubernetesPermissionError(
+                    f"Permission denied creating {descriptor.kind} in namespace '{namespace}' — "
+                    f"check ServiceAccount RBAC rules"
+                ) from exc
+            if exc.status == 400:
+                raise KubernetesBadRequestError(
+                    f"{descriptor.kind} manifest rejected by the API server: {exc.reason}"
+                ) from exc
+            raise KubernetesClientError(
+                f"Failed to create {descriptor.kind} in namespace '{namespace}': "
+                f"HTTP {exc.status} {exc.reason}"
+            ) from exc
+
+    async def dry_run_create_custom_object(
+        self,
+        descriptor: CRDDescriptor,
+        body: dict[str, Any],
+        *,
+        namespace: str,
+    ) -> None:
+        """Validate a manifest via a dry-run create, without persisting it.
+
+        Uses `dryRun=All` plus `fieldValidation=Strict` so field-level
+        mistakes (typos, unknown fields) surface as a `KubernetesBadRequestError`
+        before anything is written.
+
+        A `409 Conflict` (object already exists) is deliberately swallowed:
+        existence and Flux ownership are checked separately by the caller
+        before deciding whether to create or replace, so a name collision at
+        this stage carries no new information.
+
+        Args:
+            descriptor: Which CRD to validate against.
+            body:       The full object manifest.
+            namespace:  Namespace the object would be created in.
+
+        Raises:
+            KubernetesBadRequestError: if the manifest fails field validation.
+            KubernetesPermissionError: on HTTP 403 (RBAC issue).
+            KubernetesClientError: on any other API error.
+        """
+        api = await self._custom_objects_api()
+        try:
+            await api.create_namespaced_custom_object(
+                group=descriptor.group,
+                version=descriptor.version,
+                namespace=namespace,
+                plural=descriptor.plural,
+                body=body,
+                dry_run="All",
+                field_validation="Strict",
+            )
+        except ApiException as exc:
+            if exc.status == 409:
+                return
+            if exc.status == 403:
+                raise KubernetesPermissionError(
+                    f"Permission denied validating {descriptor.kind} in namespace "
+                    f"'{namespace}' — check ServiceAccount RBAC rules"
+                ) from exc
+            if exc.status == 400:
+                detail = exc.reason
+                if exc.body:
+                    try:
+                        detail = json.loads(exc.body).get("message", exc.reason)
+                    except (json.JSONDecodeError, TypeError):
+                        detail = exc.reason
+                raise KubernetesBadRequestError(
+                    f"{descriptor.kind} manifest is invalid: {detail}"
+                ) from exc
+            raise KubernetesClientError(
+                f"Failed to dry-run validate {descriptor.kind} in namespace "
+                f"'{namespace}': HTTP {exc.status} {exc.reason}"
+            ) from exc
+
+    async def delete_custom_object(
+        self,
+        descriptor: CRDDescriptor,
+        name: str,
+        *,
+        namespace: str,
+    ) -> None:
+        """Delete a single custom object by name.
+
+        Args:
+            descriptor: Which CRD to delete from.
+            name:       Object name.
+            namespace:  Namespace the object lives in.
+
+        Raises:
+            KubernetesNotFoundError: if the object does not exist.
+            KubernetesPermissionError: on HTTP 403 (RBAC issue).
+            KubernetesClientError: on any other API error.
+        """
+        api = await self._custom_objects_api()
+        try:
+            await api.delete_namespaced_custom_object(
+                group=descriptor.group,
+                version=descriptor.version,
+                namespace=namespace,
+                plural=descriptor.plural,
+                name=name,
+            )
+        except ApiException as exc:
+            if exc.status == 404:
+                raise KubernetesNotFoundError(
+                    f"{descriptor.kind} '{name}' not found in namespace '{namespace}'"
+                ) from exc
+            if exc.status == 403:
+                raise KubernetesPermissionError(
+                    f"Permission denied deleting {descriptor.kind} '{name}' in namespace "
+                    f"'{namespace}' — check ServiceAccount RBAC rules"
+                ) from exc
+            raise KubernetesClientError(
+                f"Failed to delete {descriptor.kind} '{name}' in namespace '{namespace}': "
+                f"HTTP {exc.status} {exc.reason}"
+            ) from exc
+
+    # Generic CustomResourceDefinition retrieval
+    # -------------------------------------------------------------------------------------------------
+
+    async def read_custom_resource_definition(self, name: str) -> dict[str, Any]:
+        """Fetch a CustomResourceDefinition by its fully-qualified name.
+
+        Args:
+            name: CRD name, e.g. `"prometheusrules.monitoring.coreos.com"`.
+
+        Returns:
+            The CRD in Kubernetes JSON shape (camelCase keys), including
+            `metadata.annotations` and `spec.versions[].schema`.
+
+        Raises:
+            KubernetesNotFoundError: if the CRD is not installed in the cluster.
+            KubernetesClientError: on any other API error.
+        """
+        api = await self._apiextensions_api()
+        try:
+            crd = await api.read_custom_resource_definition(name=name)
+        except ApiException as exc:
+            if exc.status == 404:
+                raise KubernetesNotFoundError(
+                    f"CustomResourceDefinition '{name}' not found"
+                ) from exc
+            raise KubernetesClientError(
+                f"Failed to read CRD '{name}': HTTP {exc.status} {exc.reason}"
+            ) from exc
+
+        api_client = await self._get_api_client()
+        raw: dict[str, Any] = api_client.sanitize_for_serialization(crd)
+        return raw
 
     # List and get NetworkDeviceTarget CRDs
     # -------------------------------------------------------------------------------------------------
